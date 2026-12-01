@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Exit Exam Simulator — ระบบจำลองสอบภาษาอังกฤษ</title>
+  <!-- Google Fonts: Sarabun (Thai) & Inter (English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { indigo: {50:'#eef2fa',100:'#dce5f4',200:'#b8c9e8',300:'#8ea8d6',400:'#5f80bd',500:'#3b5ea5',600:'#23408e',700:'#1a3170',800:'#13244f',900:'#0d1a3a'} },
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+            en: ['Sarabun', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Sarabun', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .en-text {
+      font-family: 'Inter', 'Sarabun', sans-serif;
+    }
+    /* Custom scrollbar for reading passages & navigator */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* ---- Answer-sheet theme ---- */
+    body{font-family:'Sarabun',sans-serif;background:#eef1f5;color:#14213d}
+    body .en-text{font-family:'Sarabun',sans-serif}
+    body #passageBodyBox,body details .en-text{font-family:'Sarabun',sans-serif;line-height:1.75}
+    body .rounded-3xl{border-radius:14px} body .rounded-2xl{border-radius:10px} body .rounded-xl{border-radius:8px}
+    body .shadow-sm,body .shadow-md{box-shadow:none}
+    body .border-slate-200,body .border-slate-200\/80{border-color:#d3dae5}
+    body .blur-3xl{display:none}
+    body button .w-8.h-8.rounded-xl,body .w-7.h-7.rounded-lg{border-radius:9999px}
+    header.sticky{box-shadow:0 1px 0 #d3dae5}
+    .omr{position:absolute;right:32px;top:32px;display:none;gap:10px}
+    @media(min-width:768px){.omr{display:flex}}
+    .omr i{width:36px;height:36px;border:2px solid #23408e;border-radius:50%;display:grid;place-items:center;font:600 13px 'Sarabun',sans-serif;font-style:normal;color:#23408e}
+    .omr i.on{background:#23408e;color:#fff}
+    :focus-visible{outline:2px solid #23408e;outline-offset:2px}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+    .navsheet{border-radius:16px;max-height:min(80dvh,640px);max-height:min(80vh,640px);overflow:hidden}
+    @supports(height:1dvh){.navsheet{max-height:min(80dvh,640px)}}
+    .navgrid{overflow-y:auto;flex:1 1 auto;min-height:0;justify-items:center}
+    body .navgrid button,body #navigatorGrid button{width:100%;max-width:52px;aspect-ratio:1/1;height:auto;border-radius:9999px;font-size:14px}
+    body .navgrid button.ring-2,body #navigatorGrid button.ring-2{box-shadow:0 0 0 2px #fff,0 0 0 4px #23408e}
+    .navlegend{display:flex;flex-wrap:wrap;gap:14px}
+    .navlegend span{display:inline-flex;align-items:center;gap:6px}
+    .lg{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #cbd5e1}
+    .lg-done{background:#23408e;border-color:#23408e}.lg-flag{background:#fde68a;border-color:#f59e0b}.lg-now{background:#fff;border:2px solid #23408e}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="confirmGoHome()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+          <!-- Academic Cap SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight en-text">English Exit Exam Simulator</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">คลังข้อสอบจำลอง & เฉลยละเอียดครบทุกพาร์ท</p>
+        </div>
+      </div>
+
+      <!-- Active Exam Status Bar (Hidden on Home/Result) -->
+      <div id="examHeaderControls" class="hidden flex items-center gap-2 sm:gap-4">
+        <div class="hidden md:flex flex-col items-end">
+          <span id="headerSetName" class="text-xs font-bold text-indigo-600"></span>
+          <span id="headerModeBadge" class="text-[11px] text-slate-500"></span>
+        </div>
+
+        <!-- Timer Pill -->
+        <div id="timerBox" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-mono text-sm font-semibold">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="timerDisplay">00:00</span>
+        </div>
+
+        <!-- Submit Button -->
+        <button onclick="requestSubmitExam()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition flex items-center gap-1.5">
+          <span>ส่งข้อสอบ</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Home Action on Result Screen -->
+      <div id="resultHeaderControls" class="hidden flex items-center gap-2">
+        <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 0 001 1m-6 0h6" />
+          </svg>
+          <span>เลือกชุดข้อสอบ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Bar during exam -->
+    <div id="examProgressWrapper" class="hidden w-full bg-slate-100 h-1.5">
+      <div id="examProgressBar" class="bg-indigo-600 h-1.5 transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: HOME / EXAM SELECTION ==================== -->
+    <section id="homeView" class="space-y-8">
+      <!-- Hero Banner -->
+      <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-sm relative overflow-hidden">
+        <div class="omr" aria-hidden="true"><i>A</i><i class="on">B</i><i>C</i><i>D</i></div>
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-4 border border-indigo-100">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            ข้อสอบ Exit Exam 3 ชุด รวม 118 ข้อ พร้อมคำอธิบายภาษาไทย
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-3">
+            ฝึกทำข้อสอบจำลอง <span class="text-indigo-600 en-text">English Exit Exam</span>
+          </h2>
+          <p class="text-slate-600 text-base leading-relaxed mb-6">
+            เลือกชุดข้อสอบที่ต้องการฝึกฝน เรียงข้อต่อเนื่องตั้งแต่ข้อ 1 ทุกชุด รองรับทั้ง <strong class="text-slate-800">โหมดจำลองสอบจริง</strong> (จับเวลาถอยหลังและตรวจผลตอนท้าย) และ <strong class="text-slate-800">โหมดฝึกฝน</strong> (กดตรวจคำตอบและดูคำอธิบายภาษาไทยได้ทันที)
+          </p>
+
+          <!-- Mode Selector -->
+          <div class="inline-flex flex-col sm:flex-row p-1.5 bg-slate-100 rounded-2xl border border-slate-200/80 gap-1.5 w-full sm:w-auto">
+            <button id="modeSimBtn" onclick="selectMode('simulation')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>โหมดจำลองสอบจริง (จับเวลา)</span>
+            </button>
+            <button id="modePracticeBtn" onclick="selectMode('practice')" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <span>โหมดฝึกฝน (ตรวจคำตอบได้ทันที)</span>
+            </button>
+          </div>
+          <p id="modeDescription" class="text-xs sm:text-sm text-slate-500 mt-2.5">
+            * โหมดจำลองสอบจริง: ระบบจะจับเวลาถอยหลังตามสัดส่วนข้อสอบ และแสดงคะแนนพร้อมเฉลยละเอียดทั้งหมดเมื่อกดส่งข้อสอบ
+          </p>
+        </div>
+      </div>
+
+      <!-- Exam Set Cards Grid -->
+      <div id="examCardsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: EXAM INTERFACE ==================== -->
+    <section id="examView" class="hidden space-y-6">
+      <!-- Part Tabs & Quick Stats -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div id="partTabsContainer" class="flex flex-wrap gap-2">
+          <!-- Part filter buttons -->
+        </div>
+        <div class="flex items-center justify-between md:justify-end gap-4 text-xs sm:text-sm text-slate-600 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+            <span>ทำแล้ว: <strong id="answeredCountText" class="text-slate-900">0/0</strong></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span>ปักธง: <strong id="flaggedCountText" class="text-slate-900">0</strong></span>
+          </div>
+          <button onclick="toggleNavigatorDrawer()" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>ผังข้อสอบ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Exam Workspace (2 Columns: Question Area + Right Navigator) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left / Center Main Question Workspace (9 cols on lg) -->
+        <div id="questionWorkspace" class="lg:col-span-9 space-y-6">
+          <!-- Dynamic Content: Either Split-Screen (Passage + Question) or Single Question Card -->
+        </div>
+
+        <!-- Right Sidebar: Question Navigator (3 cols on lg) -->
+        <aside id="navigatorSidebar" class="hidden lg:block lg:col-span-3 sticky top-24 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">ผังข้อสอบ (Navigator)</h3>
+            <span id="navProgressPercent" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">0%</span>
+          </div>
+
+          <!-- Legend -->
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> ตอบแล้ว
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> ยังไม่ตอบ
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded ring-2 ring-indigo-600 bg-white inline-block"></span> ข้อปัจจุบัน
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> ปักธงทบทวน
+            </div>
+          </div>
+
+          <!-- Navigator Grid -->
+          <div id="navigatorGrid" class="grid grid-cols-5 gap-2 max-h-[55vh] overflow-y-auto pr-1">
+            <!-- Buttons injected via JS -->
+          </div>
+
+          <button onclick="requestSubmitExam()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            ส่งข้อสอบและดูผลคะแนน
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SCORE REPORT & DETAILED REVIEW ==================== -->
+    <section id="resultView" class="hidden space-y-8">
+      <!-- Score Overview Card -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-slate-100">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="resultSetBadge" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold"></span>
+              <span id="resultPassBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">สรุปผลการทำข้อสอบ</h2>
+            <p id="resultSummarySubtext" class="text-sm sm:text-base text-slate-500"></p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-3">
+            <button onclick="retakeCurrentExam()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>ทำข้อสอบชุดนี้อีกครั้ง</span>
+            </button>
+            <button onclick="goHome()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+              กลับหน้าเลือกชุดข้อสอบ
+            </button>
+          </div>
+        </div>
+
+        <!-- Key Metrics Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-6 border-b border-slate-100">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
+            <p class="text-xs sm:text-sm text-slate-500 font-medium mb-1">คะแนนรวมที่ได้</p>
+            <p class="text-2xl sm:text-3xl font-extrabold text-indigo-600 en-text"><span id="resTotalScore">0</span><span class="text-base text-slate-400 font-semibold"> / <span id="resMaxScore">0</span></span></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
+            <p class="text-xs sm:text-sm text-slate-500 font-medium mb-1">คิดเป็นเปอร์เซ็นต์</p>
+            <p id="resPercentage" class="text-2xl sm:text-3xl font-extrabold text-slate-900 en-text">0%</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/60">
+            <p class="text-xs sm:text-sm text-emerald-700 font-medium mb-1">ตอบถูก (Correct)</p>
+            <p id="resCorrectCount" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 en-text">0</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/60">
+            <p class="text-xs sm:text-sm text-rose-700 font-medium mb-1">ตอบผิด / ไม่ได้ตอบ</p>
+            <p id="resIncorrectCount" class="text-2xl sm:text-3xl font-extrabold text-rose-600 en-text">0</p>
+          </div>
+        </div>
+
+        <!-- Part Breakdown Bars -->
+        <div class="pt-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">วิเคราะห์คะแนนแยกตามพาร์ท (Part Breakdown)</h3>
+            <span id="resTimeTaken" class="text-xs sm:text-sm font-medium text-slate-500"></span>
+          </div>
+          <div id="partBreakdownContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Part progress bars injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Answer Review Section -->
+      <div class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sticky top-16 z-30">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">เฉลยและคำอธิบายอย่างละเอียด</h3>
+
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setReviewFilter('all')" id="filterAllBtn" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
+              ทั้งหมด (<span id="countAllFilter">0</span>)
+            </button>
+            <button onclick="setReviewFilter('incorrect')" id="filterIncorrectBtn" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition">
+              ข้อที่ตอบผิด (<span id="countIncorrectFilter">0</span>)
+            </button>
+            <button onclick="setReviewFilter('correct')" id="filterCorrectBtn" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+              ข้อที่ตอบถูก (<span id="countCorrectFilter">0</span>)
+            </button>
+            <button onclick="setReviewFilter('unanswered')" id="filterUnansweredBtn" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              ไม่ได้ตอบ (<span id="countUnansweredFilter">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Review Cards List -->
+        <div id="reviewListContainer" class="space-y-6">
+          <!-- Detailed review items injected here -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Navigator Modal -->
+  <div id="mobileNavModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="navsheet bg-white w-full max-w-md flex flex-col">
+      <div class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-200">
+        <h3 class="font-bold text-slate-900">เลือกข้อสอบ</h3>
+        <button onclick="toggleNavigatorDrawer()" aria-label="ปิด" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="navlegend px-5 pt-3 text-xs text-slate-600">
+        <span><i class="lg lg-done"></i>ตอบแล้ว</span><span><i class="lg lg-flag"></i>ปักธง</span><span><i class="lg lg-now"></i>ข้อปัจจุบัน</span>
+      </div>
+      <div id="mobileNavigatorGrid" class="navgrid grid grid-cols-5 gap-3 px-5 py-4"></div>
+      <div class="px-5 pb-5 pt-2 border-t border-slate-200">
+        <button onclick="toggleNavigatorDrawer(); requestSubmitExam();" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm">ส่งข้อสอบและดูผลคะแนน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation / Message Modal (Replaces alert/confirm) -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 transform transition-all">
+      <div class="flex items-start gap-3.5">
+        <div id="modalIconWrapper" class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900">ยืนยันการทำรายการ</h3>
+          <p id="modalMessage" class="text-sm sm:text-base text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div id="modalActions" class="flex justify-end gap-2.5 pt-2">
+        <button id="modalCancelBtn" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+          ยกเลิก
+        </button>
+        <button id="modalConfirmBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+      <p>English Exit Exam Simulator • รวบรวมข้อสอบครบทั้ง 3 ชุด พร้อมเฉลยละเอียดภาษาไทย</p>
+      <p class="en-text">Grammar • Error Identification • Reading • Cloze Test • Speaking & Language Function</p>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT EXAM DATA & LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. COMPLETE EXAM DATABASE (ALL 3 SETS, SEQUENTIAL NUMBERING, VERIFIED KEYS)
+    // =========================================================================
+    const PASSAGES = {
+      // Set 1 Passages
+      s1_reading: {
+        title: "Part II: Reading — Social Networks (ข้อ 26–30)",
+        subtitle: "Directions: Read the following article and answer the questions.",
+        content: `
+          <h4 class="font-bold text-lg text-slate-900 mb-3">Social networks</h4>
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Business applications</p>
+          <p class="mb-3">Social networks connect people at low cost; this can be beneficial for entrepreneurs and small businesses looking to expand their contact base. These networks often act as a customer relationship management tool for companies selling products and services. Companies can also use social networks for advertising in the form of banners and text ads. Since businesses operate globally, social networks can make it easier to keep in touch with contacts around the world.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Medical applications</p>
+          <p class="mb-3">Social networks are beginning to be adopted by healthcare professionals as a means to manage institutional knowledge, disseminate peer to peer knowledge and to highlight individual physicians and institutions. The advantage of using a dedicated medical social networking site is that all the members are screened against the state licensing board list of practitioners. The role of social networks is especially of interest to pharmaceutical companies who spend approximately "32 percent of their marketing dollars" attempting to influence the opinion leaders of social networks.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Languages, nationalities, and academia</p>
+          <p class="mb-3">Various social networking sites have <span class="underline decoration-indigo-400 decoration-2 font-medium">sprung up</span> catering to different languages and countries. The popular site Facebook has been cloned for various countries and languages and some specializing in connecting students and faculty.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Social networks for social good</p>
+          <p class="mb-3">Several websites are beginning to tap into the power of the social networking model for social good. Such models may be highly successful for connecting otherwise fragmented industries and small organizations without the resources to reach a broader audience with interested and passionate users. Users benefit by interacting with a like-minded community and finding a channel for their energy and giving.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Business model</p>
+          <p class="mb-3">Few social networks currently charge money for membership. In part, this may be because social networking is a relatively new service, and the value of using them has not been firmly established in customers' minds. Companies such as MySpace and Facebook sell online advertising on their site. Hence, they are seeking large memberships, and charging for membership would be counterproductive. Some believe that the <span class="underline decoration-indigo-400 decoration-2 font-medium">deeper</span> information that the sites have on each user will allow much better targeted advertising than any other site can currently provide. Sites are also seeking other ways to make money, such as by creating an online marketplace or by selling professional information and social connections to businesses.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Privacy issues</p>
+          <p class="mb-3">On large social networking services, there have been growing concerns about users giving out too much personal information and the threat of sexual predators. Users of these services need to be aware of data theft or viruses. However, large services, such as MySpace, often work with law enforcement to try to prevent such incidents. In addition, there is a perceived privacy threat in relation to placing too much personal information in the hands of large corporations or governmental bodies, allowing a profile to be produced on an individual's behavior on which decisions, detrimental to an individual, may be taken.</p>
+
+          <p class="font-semibold text-indigo-700 mt-3 mb-1">Investigations</p>
+          <p>Social network services are increasingly being used in legal and criminal investigations. Information posted on sites such as MySpace and Facebook, has been used by police, probation, and university officials to prosecute users of said sites. In some situations, content posted on MySpace has been used in court.</p>
+        `
+      },
+      s1_dialogue1: {
+        title: "Part III: Speaking — Dialogue 1 (ข้อ 31–35)",
+        subtitle: "Directions: Choose the best alternative to complete the conversation.",
+        content: `
+          <div class="space-y-3">
+            <p><strong class="text-indigo-700">John:</strong> Have you watched <em>Top Gun: Maverick</em>?</p>
+            <p><strong class="text-slate-900">Michael:</strong> I personally am not a fan of action movies, but I'd love to watch this movie. It's been reviewed positively. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(31) _____</span></p>
+            <p><strong class="text-indigo-700">John:</strong> I'm fond of his acting. I think he's a great actor.</p>
+            <p><strong class="text-slate-900">Michael:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(32) _____</span> He's won many awards, hasn't he?</p>
+            <p><strong class="text-indigo-700">John:</strong> That's right.</p>
+            <p><strong class="text-slate-900">Michael:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(33) _____</span></p>
+            <p><strong class="text-indigo-700">John:</strong> The way he conveys all the messages and emotions through his eyes, I always have goosebumps.</p>
+            <p><strong class="text-slate-900">Michael:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(34) _____</span> I rarely see any action movies that allow actors to express complex emotions apart from anger.</p>
+            <p><strong class="text-indigo-700">John:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(35) _____</span> action movies do not focus much on the emotion parts? I recommend that you watch <em>Face Off</em>. It's an old movie, but you'll definitely change your mind once you see it.</p>
+          </div>
+        `
+      },
+      s1_presentation: {
+        title: "Part III: Speaking — Presentation (ข้อ 36–40)",
+        subtitle: "Directions: Choose the best answer to complete this presentation.",
+        content: `
+          <div class="space-y-3 leading-relaxed">
+            <p>Good morning, everyone. I'm glad to be here today. I'd like to talk about the advantages of Online learning.</p>
+            <p><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(36) _____</span> the first advantage: efficiency. Online learning offers teachers an efficient way to deliver lessons to students. Online learning has a number of tools such as videos, PDFs, podcasts, and teachers can use all these tools as part of their lesson plans. By extending the lesson plan beyond traditional textbooks to include online resources, teachers are able to become more efficient educators.</p>
+            <p><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(37) _____</span> the second advantage, which is accessibility of time and place. It allows students to attend classes from any location of their choice. It also allows schools to reach out to a more extensive network of students, instead of being restricted by geographical boundaries. Additionally, online lectures can be recorded, archived, and shared for future reference. This allows students to access the learning material at a time of their comfort. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(38) _____</span> online learning offers students the accessibility of time and place in education.</p>
+            <p><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(39) _____</span> the third advantage of online learning, which is affordability. Online learning helps to reduce financial costs. Online education is far more affordable as compared to physical learning. This is because online learning eliminates the cost points of student transportation, student meals, and most importantly, real estate. Additionally, all the course or study materials are available online, thus creating a paperless learning environment which is more affordable, while also being beneficial to the environment.</p>
+            <p><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(40) _____</span> online learning can be beneficial to students. Understanding such benefits will help institutes in creating strategies for more efficiently delivering the lessons, ensuring an uninterrupted learning journey for students.</p>
+          </div>
+        `
+      },
+
+      // Set 2 (ชุด A - Renumbered 1 to 30) Passages
+      s2_grammar_cloze: {
+        title: "Part I: Grammar — Narrative Cloze (ข้อ 1–4)",
+        subtitle: "Directions: Fill in the gaps with the best alternative.",
+        content: `
+          <p class="leading-relaxed">
+            Yesterday, I left an office early and <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(1) _____</span> to go to the market. While I <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(2) _____</span> to the market, I met Sam. I was very surprised. I <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(3) _____</span> to contact him for many years. We then <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(4) _____</span> dinner together before we exchanged the contact and now I can call him anytime.
+          </p>
+        `
+      },
+      s2_reading1: {
+        title: "Part II: Reading — Passage 1: FOMO & Digital Technology (ข้อ 17–21)",
+        subtitle: "Directions: Choose the best alternative for each item.",
+        content: `
+          <div class="space-y-3">
+            <p><strong>P.1</strong> When digital technology stops working, people with a fear of missing out (FOMO) — the anxiety that you are missing a social experience others might be having while you're not online — or an internet addiction have more extreme reactions, according to a new study in <em>Heliyon</em>.</p>
+            <p><strong>P.2</strong> The researchers behind the study, psychologists Dr. Lee Hadlington and Dr. Mark Scase from De Montfort University in the UK, also show that certain personality traits directly influence people's responses to failures in digital technology: people who were seen as being more neurotic and extroverted had more extreme reactions to failures in digital technology.</p>
+            <p><strong>P.3</strong> "The 'frustration' response is one of the things we all experience on a daily basis, so it seemed to be a logical step in our research," said lead author Dr. Lee Hadlington. If something goes wrong with digital technology that prevents us from being online, we will react in different ways. Maladaptive responses include getting angry, panicking or feeling depressed; these responses have a harmful impact on productivity and achieving goals, and can therefore lead to poor job performance. If the digital technology failure is due to a malicious cyberattack, this could affect many people and businesses, so it is important to understand the responses in order to limit the negative effects.</p>
+            <p><strong>P.4</strong> In the study, 630 participants aged 16–68 completed an online questionnaire in which they self-reported their responses to failures in digital technology, fear of missing out, internet addiction and answered questions that scored them on the BIG-5 personality traits: extraversion, agreeableness, openness, conscientiousness and neuroticism.</p>
+            <p><strong>P.5</strong> The results showed that the fear of missing out, internet addiction, extroversion and neuroticism all have a significantly positive influence on maladaptive responses, meaning the people most psychologically dependent on digital technology are most likely to have maladaptive responses when it goes wrong.</p>
+            <p><strong>P.6</strong> "The more we use our devices, the more we get attached to them, so when they don't work, we tend to just go a little bit 'crazy' or just switch off and stop doing things altogether," said Dr. Hadlington. "But there are things people can do when technology fails to make their lives a lot easier."</p>
+          </div>
+        `
+      },
+      s2_reading2: {
+        title: "Part II: Reading — Passage 2: The Lord of the Rings (ข้อ 22–26)",
+        subtitle: "Directions: Choose the best alternative for each item.",
+        content: `
+          <div class="space-y-3">
+            <p><strong>P.1</strong> In ancient times, the Rings of Power were crafted by the Elven-smiths. Sauron, the Dark Lord, had the One Ring crafted, filling it with his own power so that he could rule all others, but the One Ring was taken from him. Although he sought it throughout Middle-earth, <span class="underline decoration-indigo-400 decoration-2 font-medium">it</span> remained lost. After many ages, it fell by chance into the hands of the hobbit named Bilbo Baggins.</p>
+            <p><strong>P.2</strong> Sauron's power spread far and wide. Sauron gathered all the Great Rings, but he always searched for the One Ring that would <span class="underline decoration-indigo-400 decoration-2 font-medium">complete his dominion</span>.</p>
+            <p><strong>P.3</strong> When Bilbo reached his birthday, he disappeared, leaving to his young cousin Frodo the Ruling Ring and a dangerous quest: to journey across Middle-earth, deep into the shadow of the Dark Lord, and destroy the Ring.</p>
+            <p><strong>P.4</strong> <em>The Lord of the Rings</em> by J. R. R. Tolkien tells of the great quest undertaken by Frodo and the Fellowship of the Ring: Gandalf the Wizard; the hobbits Merry, Pippin, and Sam; Gimli the Dwarf; Legolas the Elf; Boromir of Gondor, and a tall, mysterious stranger called Strider. While many other authors had published works of fantasy before Tolkien, the great success of <em>The Hobbit</em> and <em>The Lord of the Rings</em> led directly to a popular revival of the genre. This has caused Tolkien to be popularly identified as the "father" of modern fantasy literature—or, more precisely, of high fantasy.</p>
+          </div>
+        `
+      },
+      s2_reading3: {
+        title: "Part II: Reading — Passage 3: Studio Schools (ข้อ 27–29)",
+        subtitle: "Directions: Choose the best alternative for each item.",
+        content: `
+          <div class="space-y-3">
+            <p><strong>P.1</strong> Not all teenagers do well at school, but why is that? There are plenty of theories—poverty, I.Q., and family background—but researchers are also discovering that other factors lie at the heart of student success.</p>
+            <p><strong>P.2</strong> A recent Gallup poll in the USA found that over half of all high school students do not feel engaged with their studies. Why? Researchers think some students do not thrive in schools that focus on teacher-centered, test-focused, and academic learning. These students often struggle to see the relationship between this kind of learning and their lives. A report from the UK indicates that nearly a third of students do not complete their education because they don't think their schooling is relevant to the kind of work they will do in the future.</p>
+            <p><strong>P.3</strong> How can teenage students become more engaged? Geoff Mulgan, social commentator and TED speaker, believes the solution lies in making learning more relevant. He researched how people learn in schools around the world, from Australia to Paraguay. His research suggested that a new model of schooling was needed—a model that <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(29) _____</span>. "What kind of school would have teenagers fighting to get in, not fighting to stay out?" wondered Mulgan.</p>
+            <p><strong>P.4</strong> Mulgan helped create the Studio School, a system of publicly funded schools for 14 to 19 year olds in the U.K. Unlike traditional education, Studio Schools combine academic learning with practical training for future jobs. About 80 percent of the curriculum is done not through sitting in classrooms but through real-life, practical projects, including working at local businesses. Mulgan points out that many teenagers "learn best in teams, and they learn best by doing things for real."</p>
+            <p><strong>P.5</strong> This different approach is also enhanced by more personalized instruction and support. Studio Schools are smaller than traditional schools—typically around 300 learners—to ensure that every student feels valued and supported. Each student has a "personal coach" who helps them develop a plan to meet their learning goals. By having more tangible goals, students become more determined to do well at school. Reports have shown promising results. Many traditional-school students who were not getting good grades improved significantly after they moved to a Studio School.</p>
+          </div>
+        `
+      },
+      s2_writing: {
+        title: "Part III: Writing — Formal to Informal Email (ข้อ 30)",
+        subtitle: "Directions: Read the formal email. Then choose the best alternative to replace the underlined words and phrases so that they are in a similar meaning and in a more informal style.",
+        content: `
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5 text-sm">
+            <p><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(30) Dear Mr. Smith,</span></p>
+            <p><u>I am writing to complain about</u> the accommodation that your company provides.</p>
+            <p><u>According to your website,</u> the apartments are all modern and in good condition. <u>In fact,</u> the apartment I stayed in was built in the 1980s, and needed work doing to it. The floors in the kitchen and bathroom were broken and dirty. <u>In addition to this,</u> the washing machine was not working. <u>I was very disappointed to find</u> that the apartment was a long way from the beach as well.</p>
+            <p>I had to move to another apartment, which took me time and cost me money. I paid over 300 Euros as a deposit on your flat and now <u>I expect to receive a full refund.</u></p>
+            <p><u>I would also like you to</u> change the information on your website and in your brochures.</p>
+            <p><u>Looking forward to receiving a satisfactory reaction.</u></p>
+            <p><u>With kind regards,</u><br/>Michael Miguel</p>
+          </div>
+        `
+      },
+
+      // Set 3 (ชุด B - Renumbered 1 to 48) Passages
+      s3_grammar_cloze: {
+        title: "Part I: Grammar — Cloze Passage (ข้อ 5–8)",
+        subtitle: "Directions: Fill in the gaps with the best alternatives.",
+        content: `
+          <p class="leading-relaxed">
+            I <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(5) _____</span> to lose weight for weeks. Last night, while everyone <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(6) _____</span>, I woke up. I was very hungry. I went downstairs and <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(7) _____</span> for something in a fridge to eat. I went back to sleep after I <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(8) _____</span> one spaghetti and two pieces of strawberry cheesecake.
+          </p>
+        `
+      },
+      s3_cloze1: {
+        title: "Part III: Cloze Test — Diary: Tuesday 9th January (ข้อ 19–23)",
+        subtitle: "Directions: Look at the following diary and complete the blanks below.",
+        content: `
+          <div class="space-y-3">
+            <h4 class="font-bold text-slate-900">Tuesday 9th January</h4>
+            <p>Today, I got up so early, so I was absolutely exhausted. I had breakfast <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(19) _____</span>, and then I left the house at 8 o'clock still feeling half asleep. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(20) _____</span>, the tube delay was killing me!</p>
+            <p>It was raining on the way to the university, so I got soaked and by the time I reached the uni, I was sneezing. Anyway, I arrived at 8.45 and <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(21) _____</span> my essay on European history before I handed it in. I was still having problems with discussion and conclusion parts, but I could make it with my friends.</p>
+            <p>Lectures were great as usual, <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(22) _____</span> because of that good-looking girl in my class. After class, my friends and I went on the social program trip. It was the pub and I chatted to the good-looking girl. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(23) _____</span></p>
+          </div>
+        `
+      },
+      s3_cloze2: {
+        title: "Part III: Cloze Test — Why Football isn't the Big Time in the USA (ข้อ 24–28)",
+        subtitle: "Directions: Look at the following article and complete the blanks below.",
+        content: `
+          <div class="space-y-3">
+            <h4 class="font-bold text-slate-900">Why Football isn't the Big Time in the USA</h4>
+            <p>Football—or soccer as it is called in the United States—is the most popular sport in the world. The world championship of football, the World Cup, involves teams from 32 countries from different parts of the world in the final rounds. It is estimated that the World Cup is every four years watched by billions all over the world. Although football has become more widely known in the US, it will never find a way into the hearts and markets of American sports. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(24) _____</span></p>
+            <p>First of all, football does not have time-outs that are ideally made for television commercials. Unlike basketball and hockey, football has only a half-time break and injury time-out. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(25) _____</span>, there is less airtime of football games and less popularity in the US. Secondly, football does not deliver physical confrontation and bone-crushing scenes in the way that American football and hockey do. Thirdly, <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(26) _____</span>. America loves sport games with scores like 72 to 54 in basketball. In football, scores like 2 to 1, or even 1 to 0, are just boredom and cause no excitement to Americans. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(27) _____</span>, Americans love to watch the condensed actions in a small field of vision. Because the field in football is enormous, football players just run constantly across the field, back and forth, and show simple foot-passing skills.</p>
+            <p>To conclude, <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(28) _____</span>. Football will never make itself the big time in the United States in the way that other sports like American football, basketball, hockey and tennis have done. However, it will gain more attention and popularity once it changes some of its fundamental strategies.</p>
+          </div>
+        `
+      },
+      s3_conv1: {
+        title: "Part IV: Language Function — Conversation 1 (ข้อ 29–38)",
+        subtitle: "Directions: Choose the best alternative to complete the conversation.",
+        content: `
+          <div class="space-y-2.5 text-sm">
+            <p><strong class="text-indigo-700">Billy:</strong> What's up bro? You look down today.</p>
+            <p><strong class="text-slate-900">Tom:</strong> Bad news, I didn't pass the chemistry test. I thought it would be easier than this. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(29) _____</span></p>
+            <p><strong class="text-indigo-700">Billy:</strong> Serve you right! Just kidding! I know what it feels like to fail the test. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(30) _____</span> when I failed a math test last year.</p>
+            <p><strong class="text-slate-900">Tom:</strong> I should have prepared myself more for this test. I thought I was good at chemistry. I'm not. I'm not good at anything, actually.</p>
+            <p><strong class="text-indigo-700">Billy:</strong> You're starting to lose your self-esteem. It happens when <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(31) _____</span>.</p>
+            <p><strong class="text-slate-900">Tom:</strong> I think I need to take a break. Luckily, next week is the start of the summer vacation. I need to do something so that <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(32) _____</span>.</p>
+            <p><strong class="text-indigo-700">Billy:</strong> You should visit Doi Suthep. I've been there many times. Oh my god! <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(33) _____</span> I stood looking at the view for a long time. The view in the morning is <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(34) _____</span>; the sea of cloud is great. It's a good idea to ask your girlfriend to go there with you.</p>
+            <p><strong class="text-slate-900">Tom:</strong> Don't you know we've broken up? Such a vain woman! I couldn't stand her anymore. By being vain, I mean she thinks <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(35) _____</span>. She thinks she is the most beautiful in the world.</p>
+            <p><strong class="text-indigo-700">Billy:</strong> Sorry to hear that, I can go with you. I know the place like the back of my hand. I can take you to the spot where no one hardly visits. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(36) _____</span></p>
+            <p><strong class="text-slate-900">Tom:</strong> Oh, I can't wait to see it. Can I ask more people to join us?</p>
+            <p><strong class="text-indigo-700">Billy:</strong> Absolutely! Besides, my uncle <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(37) _____</span> in Chiang Mai around the time we visit Doi Suthep. He usually goes there to look after his business at this time of year. He can take us to Doi Suthep.</p>
+            <p><strong class="text-slate-900">Tom:</strong> And <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(38) _____</span> book the rooms as soon as possible. This is the high season; the rooms are occupied fast.</p>
+          </div>
+        `
+      },
+      s3_conv2: {
+        title: "Part IV: Language Function — Conversation 2 (ข้อ 39–48)",
+        subtitle: "Directions: Choose the best alternative to complete the conversation.",
+        content: `
+          <div class="space-y-2.5 text-sm">
+            <p><strong class="text-indigo-700">Bruce:</strong> It's our 10th anniversary, darling. We should go somewhere to celebrate our long love.</p>
+            <p><strong class="text-slate-900">Molly:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(39) _____</span> It is the most romantic city in Europe. I've never been there.</p>
+            <p><strong class="text-indigo-700">Bruce:</strong> I love the idea baby. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(40) _____</span> Besides, we still need to save money.</p>
+            <p><strong class="text-slate-900">Molly:</strong> I almost forgot that we need to save money for the renovation of our kitchen. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(41) _____</span> that a Paris trip will cost us a great fortune. So, <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(42) _____</span></p>
+            <p><strong class="text-indigo-700">Bruce:</strong> Honey! <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(43) _____</span> Remember that besides the renovation expense, we also need to buy new electrical appliances to be used in our new kitchen.</p>
+            <p><strong class="text-slate-900">Molly:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(44) _____</span>, but I think we can make it cheaper by choosing a low-cost airline.</p>
+            <p><strong class="text-indigo-700">Bruce:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(45) _____</span>, it is still expensive. <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(46) _____</span> going somewhere in our country, Thailand? You know after we finish with the kitchen, we can save money for a year and then we can go to Paris. We should go to Krabi; I know you love the beach more than anything.</p>
+            <p><strong class="text-slate-900">Molly:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(47) _____</span> I haven't been to the beach for ages. I can't wait.</p>
+            <p><strong class="text-indigo-700">Bruce:</strong> <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">(48) _____</span> a hotel room and airline tickets? I'm so excited for this trip.</p>
+          </div>
+        `
+      }
+    };
+
+    const EXAM_SETS = [
+      // ==================== SET 1: EXIT EXAM STANDARD (1-40) ====================
+      {
+        id: "set1",
+        badge: "ชุดที่ 1 • มาตรฐาน",
+        title: "Exit Exam Standard",
+        subtitle: "ครบเครื่องทุกทักษะ ตั้งแต่ Grammar, Error, Reading ไปจนถึง Speaking & Presentation (ข้อ 1–40)",
+        recommendedMinutes: 45,
+        partsSummary: [
+          "Part I: Grammar (ข้อ 1–20)",
+          "Error Identification (ข้อ 21–25)",
+          "Part II: Reading — Social Networks (ข้อ 26–30)",
+          "Part III: Speaking — Dialogue & Presentation (ข้อ 31–40)"
+        ],
+        questions: [
+          // Grammar 1-20
+          {
+            num: 1, part: "Grammar",
+            question: "Tim: You know, we've seen smartphone prices change dramatically in recent years. People want more and _____ features across the board, and they're happy to pay for them.\nTom: That's true. But if you look at our sales figures for the first quarter, the iPhone is still _____ selling item.\nTim: Yeah, it's impressive how iPhone consistently stays on top despite all the competition.",
+            options: ["better, the best", "the best, the best", "good, better", "the best, good"],
+            answer: 0,
+            explanation: "ช่องแรกใช้รูปเปรียบเทียบขั้นกว่าคู่ขนาน (more and better = มากขึ้นและดีขึ้น) ส่วนช่องที่สองมีบริบทเปรียบเทียบกับสินค้าทั้งหมดในไตรมาสแรกจึงใช้ขั้นสูงสุด (the best selling item = สินค้าที่ขายดีที่สุด)"
+          },
+          {
+            num: 2, part: "Grammar",
+            question: "John: My doctor has given me a piece of advice when you _____ well and _____ regularly, you _____ healthier afterwards.\nJo: That makes sense. I've noticed the same thing. Whenever I stick to a healthy diet and make time for exercise, I always feel more energetic.",
+            options: ["eat / exercise / will be", "are eating / exercising / are", "will eat / exercise / have been", "ate / exercised / will be"],
+            answer: 0,
+            explanation: "ประโยคเงื่อนไข/ข้อเท็จจริงทั่วไป (Conditional Type 1 / General advice): ในอนุประโยคเวลา/เงื่อนไข (when...) ใช้ Present Simple (eat / exercise) และประโยคหลักแสดงผลลัพธ์ที่จะเกิดขึ้นใช้ Future Simple (will be)"
+          },
+          {
+            num: 3, part: "Grammar",
+            question: "John: Adam has decided not to apply for the job. In my opinion, he _____ it if he _____.\nJane: Yeah, I guess he knows he isn't really qualified for it.",
+            options: ["hasn't got, has applied", "wouldn't get, applied", "didn't get, applied", "won't get, has applied"],
+            answer: 1,
+            explanation: "ประโยคเงื่อนไขสมมติในปัจจุบัน/อนาคตที่ตรงข้ามความจริง (If-Clause Type 2: If + V.2, would + V.inf) เพราะ Adam ตัดสินใจไม่สมัครงานแล้ว จึงสมมติว่า \"ถ้าเขาสมัคร เขาก็คงไม่ได้งานหรอก\""
+          },
+          {
+            num: 4, part: "Grammar",
+            question: "John: Last week, after receiving his results, Tony regretted his low score on the writing exam. If he _____ his work more carefully, his score _____ so bad.\nAdam: Yeah, a little more attention to detail could have made a big difference.",
+            options: ["reviewed, wouldn't be", "reviewed, would be", "had reviewed, wouldn't have been", "had reviewed, would have been"],
+            answer: 2,
+            explanation: "ประโยคเงื่อนไขสมมติในอดีตที่ตรงข้ามกับสิ่งที่เกิดขึ้นจริง (If-Clause Type 3: If + had + V.3, would have + V.3) เหตุการณ์เกิดเมื่อสัปดาห์ที่แล้ว (Last week) ถ้าเขาทบทวนรอบคอบกว่านี้ คะแนนก็คงไม่แย่ขนาดนั้น"
+          },
+          {
+            num: 5, part: "Grammar",
+            question: "Jane: While I was sleeping last night, I _____ a strange noise. So, I turned on the light and listened carefully.\nAdam: That sounds unsettling! Did you figure out what the noise was?\nJane: My husband _____ loudly in his sleep.",
+            options: ["was hearing, snored", "was hearing, was snoring", "heard, was snoring", "heard, snored"],
+            answer: 2,
+            explanation: "เหตุการณ์แทรกขณะกำลังนอน (While I was sleeping) ใช้ Past Simple (heard - กริยา hear ปกติไม่ใช้รูป continuous) และเมื่อเปิดไฟดู พบว่าสามีกำลังกรนอยู่ ณ ขณะนั้น ใช้ Past Continuous (was snoring)"
+          },
+          {
+            num: 6, part: "Grammar",
+            question: "John: I _____ Bangkok this morning. Now I'm in Surat Thani. You know what? I _____ for about 600 kilometers.\nAdam: Wow, that's a long journey! How was the trip?",
+            options: ["leave, have traveled", "left, was traveling", "left, have traveled", "leave, was traveling"],
+            answer: 2,
+            explanation: "ช่องแรก \"ออกจากกรุงเทพฯ เมื่อเช้านี้\" เป็นเหตุการณ์ที่จบไปแล้วในอดีต ใช้ Past Simple (left) ช่องที่สอง \"เดินทางมาแล้วประมาณ 600 กิโลเมตร\" นับตั้งแต่เช้าจนถึงปัจจุบัน ใช้ Present Perfect (have traveled)"
+          },
+          {
+            num: 7, part: "Grammar",
+            question: "John: By the time he _____ at the pub, they _____ out of beer. He had to go somewhere else for the drinks.\nAdam: That's unfortunate! Did he find a good place to get some?",
+            options: ["arrived, ran", "arrived, had run", "has arrived, ran", "had arrived, ran"],
+            answer: 1,
+            explanation: "โครงสร้าง By the time + Past Simple (arrived), Past Perfect (had run): เหตุการณ์ที่เกิดก่อนในอดีต (เบียร์หมดก่อนที่เขาจะไปถึง) ใช้ Past Perfect (had run out) และเหตุการณ์ที่มาถึงทีหลังใช้ Past Simple (arrived)"
+          },
+          {
+            num: 8, part: "Grammar",
+            question: "A: I missed the captain's announcement. _____\nB: He said, \"Fasten your seat belts. We're landing in about fifteen minutes.\"",
+            options: ["What did the captain say?", "Did he make the announcement?", "Is he making the announcement?", "What is the captain saying?"],
+            answer: 0,
+            explanation: "B ตอบว่า \"He said...\" (Past Simple) แสดงว่า A ต้องถามถึงสิ่งที่กัปตันพูดไปแล้วในอดีตด้วยคำถาม \"What did the captain say?\""
+          },
+          {
+            num: 9, part: "Grammar",
+            question: "John: I heard that the group of boys and their coach were exploring the caves when a sudden storm caused the passageways to flood, trapping them inside, _____?\nAdam: That sounds terrifying! How did they manage to get out?",
+            options: ["wasn't it", "were they", "was it", "weren't they"],
+            answer: 3,
+            explanation: "Question Tag ของประโยคหลัก \"the group of boys and their coach were exploring...\" กริยาช่วยคือ were (บอกเล่า) และประธานคือกลุ่มเด็กและโค้ช (พหูพจน์ = they) ดังนั้น Question Tag จึงเป็น \"weren't they\""
+          },
+          {
+            num: 10, part: "Grammar",
+            question: "John: I know that you would like to explore Edinburgh's famous attractions, so let's visit the Edinburgh Castle, _____?\nAdam: That sounds fantastic! I've heard it's a must-see landmark.",
+            options: ["will we", "does we", "shall we", "do we"],
+            answer: 2,
+            explanation: "กฎตายตัวของ Question Tag เมื่อประโยคขึ้นต้นด้วยการชักชวน \"Let's ...\" จะใช้ \"shall we?\" เสมอ"
+          },
+          {
+            num: 11, part: "Grammar",
+            question: "\"Their use has multiplied in recent years.\" It can be reported as _____.",
+            options: ["They said that their use had multiplied in recent years.", "They tell me that their use had multiplied in recent years.", "They say that their use had multiplied in recent years.", "They told me that their use has multiplied in recent years."],
+            answer: 0,
+            explanation: "การเปลี่ยนเป็น Reported Speech เมื่อกริยานำเป็นอดีต (They said that...) ต้องผัน Tense ถอยหลัง จาก Present Perfect (has multiplied) เป็น Past Perfect (had multiplied)"
+          },
+          {
+            num: 12, part: "Grammar",
+            question: "If you _____ find out more specific information for a particular purpose toward this project. Frankly speaking, I personally recommend you that you _____ consult your advisor.",
+            options: ["need to / should", "don't have to / could", "need to / could", "don't have to / should"],
+            answer: 0,
+            explanation: "ความหมายตามบริบท: \"ถ้าคุณจำเป็นต้อง (need to) หาข้อมูลเฉพาะเจาะจงเพิ่มเติม... ฉันขอแนะนำส่วนตัวว่าคุณควร (should) ปรึกษาอาจารย์ที่ปรึกษา\""
+          },
+          {
+            num: 13, part: "Grammar",
+            question: "John: This exam I took was difficult. In fact, it was one of _____ exams I've ever taken.\nAdam: I know how you feel. I had a similar experience with my last test.",
+            options: ["very difficult", "much more difficult", "more difficult", "the most difficult"],
+            answer: 3,
+            explanation: "โครงสร้าง \"one of + the + ขั้นสูงสุด (Superlative) + คำนามพหูพจน์\" และมีคำบอกประสบการณ์ \"I've ever taken\" จึงใช้ \"the most difficult\""
+          },
+          {
+            num: 14, part: "Grammar",
+            question: "John: Martin and Raymond are playing badminton right now, and they're getting tired. They _____ since eight o'clock this morning.\nAdam: Wow, that's quite a long time! No wonder they're exhausted.",
+            options: ["had played", "played", "have been playing", "were playing"],
+            answer: 2,
+            explanation: "เริ่มเล่นตั้งแต่ 8 โมงเช้า (since eight o'clock) และตอนนี้ก็ยังเล่นอยู่ (are playing badminton right now) เน้นความต่อเนื่องของเหตุการณ์จากอดีตถึงปัจจุบัน ใช้ Present Perfect Continuous (have been playing)"
+          },
+          {
+            num: 15, part: "Grammar",
+            question: "Alice: Where is Tom? I haven't seen him for 2 weeks.\nBetty: I'm not sure. He _____ travel to Japan. I think he may expect to spend a few weeks in Japan this spring.",
+            options: ["has to", "must", "might", "should"],
+            answer: 2,
+            explanation: "Betty พูดว่า \"I'm not sure.\" (ไม่แน่ใจ) และ \"I think he may...\" แสดงการคาดคะเนที่ไม่แน่นอน จึงใช้ Modal verb \"might\" (อาจจะ)"
+          },
+          {
+            num: 16, part: "Grammar",
+            question: "You have made so many mistakes at work. If I _____ you, I _____ the manager's suggestions.",
+            options: ["am, will accept", "was, would have accepted", "were, would accept", "had been, would have accepted"],
+            answer: 2,
+            explanation: "สำนวนสมมติที่เป็นไปไม่ได้ในปัจจุบัน (If-Clause Type 2): \"If I were you, I would + V.inf\" (ถ้าฉันเป็นคุณ ฉันจะยอมรับคำแนะนำของผู้จัดการ) โดยใช้ were กับประธานทุกตัวในประโยคสมมติ"
+          },
+          {
+            num: 17, part: "Grammar",
+            question: "Alex: Why haven't you phoned me back?\nBetty: I'm not sure. I _____ your messages.",
+            options: ["did not get", "might not have got", "must not get", "might not get"],
+            answer: 1,
+            explanation: "การคาดเดาเหตุการณ์ในอดีตที่ไม่แน่ใจ (I'm not sure) ใช้โครงสร้าง Modal Perfect: \"might + not + have + V.3\" (might not have got = ฉันอาจจะไม่ได้รับข้อความของคุณ)"
+          },
+          {
+            num: 18, part: "Grammar",
+            question: "World Health Organization records show that there are the confirmed cases of monkeypox and the suspected cases in 19 countries. _____, the doctors have called for the strict screening of travelers arriving in Thailand.",
+            options: ["Since", "In contrast", "As a result", "As soon as"],
+            answer: 2,
+            explanation: "ประโยคแรกบอกเหตุ (พบผู้ติดเชื้อใน 19 ประเทศ) ประโยคหลังบอกผลลัพธ์ (แพทย์จึงเรียกร้องให้คัดกรองเข้มงวด) ตัวเชื่อมแสดงผลลัพธ์ตามด้วยเครื่องหมายจุลภาค (,) คือ \"As a result\" (ดังนั้น / เป็นผลให้)"
+          },
+          {
+            num: 19, part: "Grammar",
+            question: "Plastic bags are the popular materials in our daily lives because of their light weight and durability. _____, plastic waste can cause unwanted effects.",
+            options: ["However", "Although", "In addition", "Consequently"],
+            answer: 0,
+            explanation: "ประโยคแรกกล่าวถึงข้อดี (เบาและทนทาน) ประโยคหลังกล่าวถึงข้อเสียที่ขัดแย้งกัน (ก่อให้เกิดผลเสีย) ตัวเชื่อมแสดงความขัดแย้งที่วางต้นประโยคและมีคอมมาตามหลังคือ \"However\" (อย่างไรก็ตาม)"
+          },
+          {
+            num: 20, part: "Grammar",
+            question: "_____ calling for reducing the number of road accidents, we would like the government to construct the safer pavements and the roads for pedestrians and motorists.",
+            options: ["In spite of", "On the other hand", "Apart from", "In addition"],
+            answer: 2,
+            explanation: "ช่องว่างตามด้วย V-ing (calling) จึงต้องใช้ \"Apart from\" ซึ่งเป็นบุพบทและตามด้วย V-ing ได้ (Apart from calling for... = นอกจากจะเรียกร้องให้... แล้ว เรายังอยากให้รัฐบาลสร้างทางเท้าและถนนที่ปลอดภัย) ส่วน \"In addition\" ต้องเป็น \"In addition to\" จึงจะตามด้วย V-ing ได้ และ \"In spite of\" ขัดกับความหมาย"
+          },
+
+          // Error Identification 21-25
+          {
+            num: 21, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe chefs (1) advertised their new restaurant with great enthusiasm but delivered (2) much fewer; they claimed the dishes were gourmet, (3) even though they (4) were barely seasoned.",
+            options: ["1 (advertised)", "2 (much fewer)", "3 (even though)", "4 (were barely seasoned)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิด เพราะ fewer ใช้กับคำนามนับได้พหูพจน์ แต่ในบริบทนี้ไม่ได้ระบุคำนามนับได้ต่อท้าย (หรือหมายถึงปริมาณอาหาร/คุณภาพโดยรวมที่นับไม่ได้) จึงต้องใช้ \"much less\""
+          },
+          {
+            num: 22, part: "Error Identification",
+            question: "Identify the grammatical error:\nDelivery drivers (1) who are late or (2) refused (3) to deliver packages (4) will incur penalties.",
+            options: ["1 (who)", "2 (refused)", "3 (to deliver)", "4 (will incur)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิดหลักความคู่ขนาน (Parallelism) และ Tense เพราะกริยาตัวหน้าคือ \"are\" (Present Simple) เชื่อมด้วย or กริยาตัวหลังจึงต้องเป็นรูปปัจจุบันพหูพจน์ \"refuse\" ไม่ใช่รูปอดีต refused"
+          },
+          {
+            num: 23, part: "Error Identification",
+            question: "Identify the grammatical error:\nRestaurant employees (1) whose carry out additional charges (2) or (3) deny service (4) will face fines.",
+            options: ["1 (whose)", "2 (or)", "3 (deny)", "4 (will face)"],
+            answer: 0,
+            explanation: "ข้อ 1 ผิด Relative Pronoun เพราะคำที่ตามหลังคือคำกริยา \"carry out\" จึงต้องใช้สรรพนามทำหน้าที่ประธานคือ \"who\" (ส่วน whose ต้องตามด้วยคำนามเพื่อแสดงความเป็นเจ้าของ)"
+          },
+          {
+            num: 24, part: "Error Identification",
+            question: "Identify the grammatical error:\nNew educational software, (1) which uses (2) advanced algorithms to personalize learning, (3) allowing teachers (4) to improve student outcomes.",
+            options: ["1 (which uses)", "2 (advanced)", "3 (allowing)", "4 (to improve)"],
+            answer: 2,
+            explanation: "ข้อ 3 ผิดโครงสร้างประโยค เพราะส่วน \", which uses... learning,\" เป็นส่วนขยาย (Non-defining relative clause) ประธานหลักคือ \"New educational software\" ยังขาดกริยาแท้ (Main Verb) จึงต้องแก้ allowing เป็น \"allows\""
+          },
+          {
+            num: 25, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe lecturers looked at (1) their graduates with (2) such pride that they seemed (3) to glow with (4) happy.",
+            options: ["1 (their)", "2 (such pride)", "3 (to glow)", "4 (happy)"],
+            answer: 3,
+            explanation: "ข้อ 4 ผิดชนิดของคำ (Part of Speech) เพราะหลังคำบุพบท \"with\" ต้องตามด้วยคำนาม (Noun) จึงต้องเปลี่ยนคำคุณศัพท์ happy เป็นคำนาม \"happiness\""
+          },
+
+          // Reading 26-30
+          {
+            num: 26, part: "Reading", passageId: "s1_reading",
+            question: "According to the text, social networks _____.",
+            options: ["advertise on business web sites.", "can damage business reputations.", "are about friendships.", "are being used by businesses for marketing."],
+            answer: 3,
+            explanation: "ในย่อหน้าแรก (Business applications) ระบุชัดเจนว่าบริษัทต่างๆ ใช้โซเชียลเน็ตเวิร์กเป็นเครื่องมือบริหารความสัมพันธ์ลูกค้าและใช้โฆษณาทำการตลาด (advertising in the form of banners and text ads)"
+          },
+          {
+            num: 27, part: "Reading", passageId: "s1_reading",
+            question: "Why do advertisers like social network sites?",
+            options: ["Detailed information on each user allows targeted ads.", "Most users have high disposable income.", "They are cost-effective to advertise on.", "They can influence consumer behaviour."],
+            answer: 0,
+            explanation: "ในส่วน Business model ระบุว่า \"the deeper information that the sites have on each user will allow much better targeted advertising\" (ข้อมูลเชิงลึกของผู้ใช้แต่ละคนช่วยให้ยิงโฆษณาได้ตรงกลุ่มเป้าหมายมากขึ้น)"
+          },
+          {
+            num: 28, part: "Reading", passageId: "s1_reading",
+            question: "What does the expression 'sprung up' in paragraph 4 mean?",
+            options: ["Everybody is trying to copy Facebook.", "There has been rapid development of social networking sites.", "The development of social networking is unplanned.", "Social networking works in all languages."],
+            answer: 1,
+            explanation: "สำนวน \"sprung up\" (ผุดขึ้นมาราวกับดอกเห็ด) หมายถึง การเกิดขึ้นและเติบโตอย่างรวดเร็วของเว็บไซต์เครือข่ายสังคมออนไลน์หลากหลายภาษาและประเทศ"
+          },
+          {
+            num: 29, part: "Reading", passageId: "s1_reading",
+            question: "What does the word 'deeper' in paragraph 6 mean?",
+            options: ["more detailed", "more emphatic", "more profound", "more spiritual"],
+            answer: 0,
+            explanation: "คำว่า \"deeper\" ในบริบท \"deeper information that the sites have on each user\" หมายถึง ข้อมูลที่มีรายละเอียดเจาะลึกมากขึ้น (more detailed)"
+          },
+          {
+            num: 30, part: "Reading", passageId: "s1_reading",
+            question: "Personal information on social network sites _____.",
+            options: ["gives a good description of the user's personality.", "is translated into many languages.", "can be used in court.", "is sold to the government."],
+            answer: 2,
+            explanation: "ในย่อหน้าสุดท้าย (Investigations) ระบุว่า \"In some situations, content posted on MySpace has been used in court.\" (ข้อมูลที่โพสต์บนโซเชียลมีเดียสามารถนำไปใช้เป็นหลักฐานในชั้นศาลได้)"
+          },
+
+          // Speaking 31-40
+          {
+            num: 31, part: "Speaking", passageId: "s1_dialogue1",
+            question: "Dialogue 1 (31): John: Have you watched Top Gun: Maverick?\nMichael: I personally am not a fan of action movies, but I'd love to watch this movie. It's been reviewed positively. (31) _____\nJohn: I'm fond of his acting. I think he's a great actor.",
+            options: ["What is it about?", "What do you think of Tom Cruise?", "What kind of movie is it?", "What is the review?"],
+            answer: 1,
+            explanation: "John ตอบกลับว่า \"ฉันชอบการแสดงของเขา ฉันคิดว่าเขาเป็นนักแสดงที่ยอดเยี่ยม\" ดังนั้น Michael ต้องถามความคิดเห็นเกี่ยวกับนักแสดงนำ (Tom Cruise)"
+          },
+          {
+            num: 32, part: "Speaking", passageId: "s1_dialogue1",
+            question: "Dialogue 1 (32): Michael: (32) _____ He's won many awards, hasn't he?\nJohn: That's right.",
+            options: ["I couldn't agree.", "I don't think so.", "I believe you're wrong.", "I suppose you're right."],
+            answer: 3,
+            explanation: "Michael พูดเสริมต่อว่า \"เขาชนะรางวัลมามากมายใช่ไหมล่ะ\" แสดงว่าเห็นด้วยกับคำชมของ John จึงตอบว่า \"I suppose you're right.\" (ฉันก็คิดแบบนั้นเหมือนกัน)"
+          },
+          {
+            num: 33, part: "Speaking", passageId: "s1_dialogue1",
+            question: "Dialogue 1 (33): Michael: (33) _____\nJohn: The way he conveys all the messages and emotions through his eyes, I always have goosebumps.",
+            options: ["I'm afraid you're right.", "I'd like to watch this film.", "I'd like to hear your views on his acting.", "I'm afraid his acting is pretty bad."],
+            answer: 2,
+            explanation: "John อธิบายเจาะจงถึงวิธีการสื่ออารมณ์ทางสายตาในการแสดงของเขา แสดงว่า Michael ถามขอฟังมุมมองเกี่ยวกับการแสดงของเขา"
+          },
+          {
+            num: 34, part: "Speaking", passageId: "s1_dialogue1",
+            question: "Dialogue 1 (34): Michael: (34) _____ I rarely see any action movies that allow actors to express complex emotions apart from anger.",
+            options: ["I totally agree.", "I couldn't agree more.", "I disagree.", "I really want to know."],
+            answer: 1,
+            explanation: "Michael เสริมเหตุผลสนับสนุนคำพูดของ John อย่างเต็มที่ สำนวน \"I couldn't agree more.\" แปลว่า \"ฉันเห็นด้วยอย่างยิ่ง / เห็นด้วยที่สุด\" (ตรงตาม Key ต้นฉบับ)"
+          },
+          {
+            num: 35, part: "Speaking", passageId: "s1_dialogue1",
+            question: "Dialogue 1 (35): John: (35) _____ action movies do not focus much on the emotion parts? I recommend that you watch Face Off.",
+            options: ["I'd like to exclude that", "What you're saying is", "Let me clarify this", "What I want to know"],
+            answer: 1,
+            explanation: "John ทวนความเข้าใจจากสิ่งที่ Michael เพิ่งพูดไปเพื่อถามย้ำก่อนแนะนำหนังเรื่อง Face Off จึงใช้ \"What you're saying is...\" (สิ่งที่คุณกำลังจะบอกคือ...)"
+          },
+          {
+            num: 36, part: "Speaking", passageId: "s1_presentation",
+            question: "Presentation (36): \"...I'd like to talk about the advantages of Online learning. (36) _____ the first advantage: efficiency.\"",
+            options: ["I'd like to draw some conclusions", "I'd like to start with", "I'd like to end this presentation", "I'd like to make a proposal"],
+            answer: 1,
+            explanation: "เป็นการเริ่มเข้าสู่ประเด็นข้อดีข้อแรกของการนำเสนอ จึงใช้ \"I'd like to start with...\" (ผม/ดิฉันขอเริ่มต้นด้วย...)"
+          },
+          {
+            num: 37, part: "Speaking", passageId: "s1_presentation",
+            question: "Presentation (37): \"(37) _____ the second advantage, which is accessibility of time and place.\"",
+            options: ["Another advantage of online education", "With reference to the first point", "More evidence can be found", "As opposed to the first point"],
+            answer: 0,
+            explanation: "เป็นการกล่าวถึงข้อดีข้อที่สองต่อจากข้อแรก จึงใช้ \"Another advantage of online education...\" (ข้อดีอีกประการหนึ่งของการเรียนออนไลน์คือ...)"
+          },
+          {
+            num: 38, part: "Speaking", passageId: "s1_presentation",
+            question: "Presentation (38): \"(38) _____ online learning offers students the accessibility of time and place in education.\"",
+            options: ["What is more", "It can be argued that", "It can be concluded that", "I want to explain that"],
+            answer: 2,
+            explanation: "เป็นประโยคปิดท้ายย่อหน้าที่สองเพื่อสรุปใจความสำคัญของเรื่องความยืดหยุ่นด้านเวลาและสถานที่ จึงใช้ \"It can be concluded that...\" (สามารถสรุปได้ว่า...)"
+          },
+          {
+            num: 39, part: "Speaking", passageId: "s1_presentation",
+            question: "Presentation (39): \"I'd like to (39) _____ the third advantage of online learning, which is affordability.\"",
+            options: ["I think my point is very clear", "I'd like to finish off", "I'd like to draw your attention to", "That completes my presentation,"],
+            answer: 2,
+            explanation: "ใช้ดึงความสนใจของผู้ฟังเข้าสู่ประเด็นข้อดีข้อที่สาม (เรื่องความคุ้มค่าประหยัดค่าใช้จ่าย) ด้วยสำนวน \"I'd like to draw your attention to...\""
+          },
+          {
+            num: 40, part: "Speaking", passageId: "s1_presentation",
+            question: "Presentation (40): \"(40) _____ online learning can be beneficial to students. Understanding such benefits will help institutes...\"",
+            options: ["Apart from", "As can be seen,", "Let's move on to the next point,", "Anyway,"],
+            answer: 1,
+            explanation: "เป็นย่อหน้าสรุปทั้งหมดของการนำเสนอ จึงใช้คำเชื่อมสรุปความ \"As can be seen,\" (ดังที่ได้เห็นกันไปแล้วว่า...)"
+          }
+        ]
+      },
+
+      // ==================== SET 2: EXIT EXAM ชุด A (1-30) ====================
+      {
+        id: "set2",
+        badge: "ชุดที่ 2 • ชุด A",
+        title: "Exit Exam ชุด A",
+        subtitle: "เรียงลำดับใหม่ตั้งแต่ข้อ 1–30 ครบทั้ง Grammar, Error Identification, Reading 3 บทความ และ Writing",
+        recommendedMinutes: 35,
+        partsSummary: [
+          "Part I: Grammar (ข้อ 1–11)",
+          "Error Identification (ข้อ 12–16)",
+          "Part II: Reading — FOMO, LOTR, Studio Schools (ข้อ 17–29)",
+          "Part III: Writing — Formal to Informal Email (ข้อ 30)"
+        ],
+        questions: [
+          // Grammar 1-11
+          {
+            num: 1, part: "Grammar", passageId: "s2_grammar_cloze",
+            question: "Blank (1): \"Yesterday, I left an office early and (1) _____ to go to the market.\"",
+            options: ["decided", "had decided", "was deciding", "have decided"],
+            answer: 0,
+            explanation: "เล่าเหตุการณ์ที่เกิดขึ้นตามลำดับในอดีตเมื่อวานนี้ (Yesterday, I left ... and decided ...) ใช้ Past Simple (V.2) เหมือนกันทั้งสองกริยา"
+          },
+          {
+            num: 2, part: "Grammar", passageId: "s2_grammar_cloze",
+            question: "Blank (2): \"While I (2) _____ to the market, I met Sam.\"",
+            options: ["walked", "was walking", "had walked", "have been walking"],
+            answer: 1,
+            explanation: "โครงสร้าง While + Past Continuous (was walking), Past Simple (met Sam) ใช้แสดงเหตุการณ์ที่กำลังดำเนินอยู่ในอดีตแล้วมีอีกเหตุการณ์เข้ามาแทรก"
+          },
+          {
+            num: 3, part: "Grammar", passageId: "s2_grammar_cloze",
+            question: "Blank (3): \"I was very surprised. I (3) _____ to contact him for many years.\"",
+            options: ["tried", "try", "were trying", "have been trying"],
+            answer: 3,
+            explanation: "ตรงตาม Key เฉลยข้อ 4 (have been trying) เนื่องจากมีคำบอกระยะเวลาต่อเนื่อง \"for many years\" (พยายามติดต่อเขามาหลายปีแล้ว)"
+          },
+          {
+            num: 4, part: "Grammar", passageId: "s2_grammar_cloze",
+            question: "Blank (4): \"We then (4) _____ dinner together before we exchanged the contact and now I can call him anytime.\"",
+            options: ["had", "have", "were having", "had had"],
+            answer: 0,
+            explanation: "เป็นลำดับเหตุการณ์ถัดมาในอดีต (\"We then had dinner together before we exchanged...\") ใช้ Past Simple (had)"
+          },
+          {
+            num: 5, part: "Grammar",
+            question: "Sunan _____ difficult customers every day. She is now experienced in managing them and has improved a lot of her communication skills.",
+            options: ["carries on", "deals with", "runs away", "hangs on"],
+            answer: 1,
+            explanation: "Phrasal verb \"deal with\" แปลว่า รับมือ/จัดการ (กับลูกค้าที่รับมือยาก) สอดคล้องกับประโยคหลังที่บอกว่าเธอมีประสบการณ์ในการจัดการ (managing them)"
+          },
+          {
+            num: 6, part: "Grammar",
+            question: "Bells _____ Nepal three times. The last time _____ in March this year.",
+            options: ["visits / is", "has visited / was", "visited / has been", "has visited / has been"],
+            answer: 1,
+            explanation: "ประโยคแรกบอกจำนวนครั้งที่เคยไปโดยไม่ระบุเวลา (three times) ใช้ Present Perfect (has visited) ส่วนประโยคหลังระบุเวลาเฉพาะเจาะจงในอดีต (in March this year) ใช้ Past Simple (was)"
+          },
+          {
+            num: 7, part: "Grammar",
+            question: "More than one in 10 of the UK's wildlife species _____ with numbers of the most endangered creatures have plummeted by two-thirds since 1975.",
+            options: ["threaten", "are threatened", "threatened", "have been threatening"],
+            answer: 1,
+            explanation: "สัตว์ป่าถูกคุกคาม (Passive Voice: Verb to be + V.3) และประธาน \"species\" ในที่นี้เป็นพหูพจน์ (มากกว่า 1 ใน 10 สายพันธุ์) จึงใช้ \"are threatened\""
+          },
+          {
+            num: 8, part: "Grammar",
+            question: "June: _____\nMay: The Titanic sank in the North Atlantic Ocean roughly 400 miles southeast of the coast of Newfoundland.",
+            options: ["Why did the Titanic sink in the Atlantic?", "Where did the Titanic sink in the Atlantic?", "Where does the Titanic sink in the Atlantic?", "Why was the Titanic was sunk in the Atlantic?"],
+            answer: 1,
+            explanation: "คำตอบบอกสถานที่ (in the North Atlantic Ocean...) และเป็นเหตุการณ์ในอดีต (sank) จึงต้องถามด้วย Where + did + S + V.inf"
+          },
+          {
+            num: 9, part: "Grammar",
+            question: "Christopher _____ on this report since eight o'clock this morning, and he hasn't finished it yet.",
+            options: ["works", "worked", "has been working", "has worked"],
+            answer: 2,
+            explanation: "มีคำว่า \"since eight o'clock this morning\" และ \"hasn't finished it yet\" (ทำตั้งแต่ 8 โมงเช้าและยังไม่เสร็จ) เน้นความต่อเนื่องจนถึงปัจจุบัน ใช้ Present Perfect Continuous (has been working)"
+          },
+          {
+            num: 10, part: "Grammar",
+            question: "Golf: I can't find my cat. Have you seen him anywhere?\nKwan: I'm not sure, but yesterday, I _____ him sleeping in my garden.",
+            options: ["see", "saw", "have seen", "am seeing"],
+            answer: 1,
+            explanation: "มีคำบอกเวลาอดีตชัดเจนคือ \"yesterday\" (เมื่อวานนี้) จึงต้องใช้ Past Simple (saw)"
+          },
+          {
+            num: 11, part: "Grammar",
+            question: "A new KMITL fountain isn't as high as the old one, but _____ water system is used to reduce the cost of water supply.",
+            options: ["more effective", "the most effective", "most effective", "a much effective"],
+            answer: 1,
+            explanation: "ใช้การเปรียบเทียบขั้นสูงสุดเพื่อชี้ว่ามีการนำระบบน้ำที่มีประสิทธิภาพมากที่สุดมาใช้ (\"the most effective\")"
+          },
+
+          // Error Identification 12-16
+          {
+            num: 12, part: "Error Identification",
+            question: "Identify the grammatical error:\nPoliticians talked (1) more loudly but did (2) much fewer; they declared (3) missions accomplished although they had (4) hardly begun.",
+            options: ["1 (more loudly)", "2 (much fewer)", "3 (missions accomplished)", "4 (hardly begun)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิด เพราะ fewer ใช้กับคำนามนับได้พหูพจน์ แต่ในบริบทนี้ขยายการกระทำ (did) ซึ่งนับไม่ได้ จึงต้องใช้ \"much less\" (ตรงตาม Key ข้อ 16=2 ในไฟล์เฉลย)"
+          },
+          {
+            num: 13, part: "Error Identification",
+            question: "Identify the grammatical error:\nTaxi drivers (1) who overcharge or (2) refuses to (3) pick up passengers (4) will be fined.",
+            options: ["1 (who)", "2 (refuses)", "3 (pick up)", "4 (will be fined)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิด Subject-Verb Agreement เพราะประธานคือ \"Taxi drivers\" (พหูพจน์) กริยาที่เชื่อมด้วย or ต้องเป็นรูปพหูพจน์ไม่เติม s คือ \"refuse\""
+          },
+          {
+            num: 14, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe letter from the singing contest (1) committee said that Tom (2) selected to be one of the university representatives to (3) participate in the national singing contest to be held next year.",
+            options: ["1 (committee)", "2 (selected)", "3 (participate in)", "4 (to be held)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิด Voice เพราะ Tom \"ถูกคัดเลือก\" ให้เป็นตัวแทนมหาวิทยาลัย ไม่ได้เลือกเอง จึงต้องใช้รูป Passive Voice ในอดีตคือ \"was selected\""
+          },
+          {
+            num: 15, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe lecturers (1) looked at their college graduates (2) so proud that they (3) seemed to grow with (4) happiness.",
+            options: ["1 (looked at)", "2 (so proud)", "3 (seemed to grow)", "4 (happiness)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิดชนิดของคำ เพราะคำนี้ขยายกริยา \"looked at\" (มองดูอย่างภาคภูมิใจ) จึงต้องใช้คำวิเศษณ์ (Adverb) คือ \"so proudly\" แทนคำคุณศัพท์ proud"
+          },
+          {
+            num: 16, part: "Error Identification",
+            question: "Identify the grammatical error:\nNew imaging techniques, which use (1) improved technology to (2) detect deadly cancers, may (3) allowance doctors (4) to save more lives.",
+            options: ["1 (improved technology)", "2 (detect deadly cancers)", "3 (allowance)", "4 (to save)"],
+            answer: 2,
+            explanation: "ข้อ 3 ผิดชนิดของคำ เพราะหลัง Modal verb \"may\" ต้องตามด้วยกริยาช่องที่ 1 รูปปกติ (V.inf) คือ \"allow\" ไม่ใช่คำนาม allowance"
+          },
+
+          // Reading Passage 1: 17-21
+          {
+            num: 17, part: "Reading", passageId: "s2_reading1",
+            question: "Which of the following is TRUE according to the research?",
+            options: ["The study used an interview to collect the data.", "The participants were from different age groups.", "The responses on the BIG-5 personality traits were omitted.", "The frustration and maladaptive responses are not psychologically related."],
+            answer: 1,
+            explanation: "ในย่อหน้าที่ 4 ระบุว่าผู้เข้าร่วมวิจัย 630 คนมีอายุตั้งแต่ 16–68 ปี (\"630 participants aged 16-68\") ซึ่งมาจากหลากหลายช่วงอายุ"
+          },
+          {
+            num: 18, part: "Reading", passageId: "s2_reading1",
+            question: "In Paragraph 3, why does the lead author say \"The 'frustration' response is one of the things we all experience on a daily basis, so it seemed to be a logical step in our research\"?",
+            options: ["He thinks being frustrated is logical and common.", "He wants to explain different types and causes of responses.", "He aims to provide the definition of the frustration responses.", "He tries to justify his use of the frustration response as part of the study."],
+            answer: 3,
+            explanation: "ผู้เขียนยกประโยคนี้เพื่ออธิบายเหตุผลที่ทีมวิจัยเลือกศึกษาปฏิกิริยา \"frustration\" เพราะทุกคนเจอเรื่องนี้ทุกวัน จึงเป็นขั้นตอนที่สมเหตุสมผลของงานวิจัย คือการให้เหตุผลสนับสนุนการใช้ frustration response ในการศึกษา (He tries to justify...)"
+          },
+          {
+            num: 19, part: "Reading", passageId: "s2_reading1",
+            question: "What can be inferred from the passage?",
+            options: ["Digital technology failure influenced our personality.", "Digital technology failure has direct effects on personality.", "Our reaction to digital technology failure is related to our personality.", "Our reaction to digital technology failure is influenced by a lot of factors."],
+            answer: 2,
+            explanation: "ย่อหน้าที่ 2 และ 5 ระบุว่าลักษณะบุคลิกภาพ (เช่น neuroticism และ extroversion) ส่งผลโดยตรงต่อปฏิกิริยาการตอบสนองเมื่อเทคโนโลยีดิจิทัลล้มเหลว"
+          },
+          {
+            num: 20, part: "Reading", passageId: "s2_reading1",
+            question: "Which of the following is likely to be discussed further in Paragraph 6 following the sentence \"But there are things people can do when technology fails to make their lives a lot easier.\"?",
+            options: ["Explanation on the groundbreaking technology", "Suggestions on the non-technology related activities", "Explanations on the causes of technological failure", "Suggestions on the technology that makes life more convenient"],
+            answer: 1,
+            explanation: "ประโยคทิ้งท้ายพูดถึงสิ่งที่คนเราสามารถทำได้ \"เมื่อเทคโนโลยีใช้งานไม่ได้\" (when technology fails) เพื่อช่วยให้ชีวิตง่ายขึ้น เนื้อหาถัดไปจึงควรเป็นการแนะนำกิจกรรมที่ไม่ต้องพึ่งพาเทคโนโลยี"
+          },
+          {
+            num: 21, part: "Reading", passageId: "s2_reading1",
+            question: "From what source can you find this passage?",
+            options: ["Journal", "Newspaper", "Textbook", "Newsletter"],
+            answer: 3,
+            explanation: "ตรงตาม Key เฉลยข้อ 25=4 ในไฟล์ต้นฉบับ (Newsletter / บทความสรุปข่าวงานวิจัยสำหรับผู้อ่านทั่วไป)"
+          },
+
+          // Reading Passage 2: 22-26
+          {
+            num: 22, part: "Reading", passageId: "s2_reading2",
+            question: "What is the purpose of this passage?",
+            options: ["To analyze a character", "To provide a review", "To explain a historical event", "To critique a character"],
+            answer: 1,
+            explanation: "บทความเล่าเรื่องย่อของ The Lord of the Rings พร้อมกล่าวถึงความสำเร็จและอิทธิพลของ J.R.R. Tolkien ต่อวรรณกรรมแฟนตาซี จึงเป็นการแนะนำ/รีวิวหนังสือ (To provide a review)"
+          },
+          {
+            num: 23, part: "Reading", passageId: "s2_reading2",
+            question: "What does 'it' in Paragraph 1 refer to?",
+            options: ["The Hobbit", "The One Ring", "The Ruling Ring", "Middle-earth"],
+            answer: 1,
+            explanation: "ในประโยค \"Although he sought it throughout Middle-earth, it remained lost. After many ages, it fell by chance into the hands of the hobbit named Bilbo Baggins.\" คำว่า it กล่าวถึง \"the One Ring\" ที่ถูกแย่งชิงไปจาก Sauron"
+          },
+          {
+            num: 24, part: "Reading", passageId: "s2_reading2",
+            question: "Which of the following is closest in meaning to the phrase \"complete his dominion\" in Paragraph 2?",
+            options: ["Sauron wanted to rule everyone.", "Sauron wanted to gather all the rings.", "Sauron wanted to dominate the Rings of Power.", "Sauron wanted to bring peace to everyone in Middle-earth."],
+            answer: 0,
+            explanation: "\"complete his dominion\" หมายถึง การทำให้การปกครอง/อำนาจครอบงำของเขาสมบูรณ์แบบ ซึ่งสอดคล้องกับย่อหน้าแรกที่ระบุว่า \"so that he could rule all others\""
+          },
+          {
+            num: 25, part: "Reading", passageId: "s2_reading2",
+            question: "Which of the following is NOT TRUE according to the passage?",
+            options: ["Sauron was searching for the One Ring.", "Bilbo Baggins possessed the One Ring.", "Sauron needed the One Ring to complete his plan.", "Bilbo Baggins embarked on a journey to Middle-earth."],
+            answer: 3,
+            explanation: "ในย่อหน้าที่ 3 ระบุว่า Bilbo มอบแหวนและภารกิจเดินทางข้าม Middle-earth เพื่อทำลายแหวนให้แก่หลานชายชื่อ \"Frodo\" ไม่ใช่ Bilbo ที่ออกเดินทางเอง"
+          },
+          {
+            num: 26, part: "Reading", passageId: "s2_reading2",
+            question: "According to the passage, _____.",
+            options: ["J.R.R. Tolkien was the first to write fantasy works", "J.R.R. Tolkien was named the father of classic literature", "Frodo travelled to Middle-earth with a group of company", "The Lord of the Rings has made fantasy novels popular again"],
+            answer: 3,
+            explanation: "ย่อหน้าสุดท้ายระบุว่าความสำเร็จของ The Hobbit และ The Lord of the Rings ทำให้แนวแฟนตาซีกลับมาได้รับความนิยมอีกครั้ง (a popular revival of the genre) ตรงกับข้อ D ส่วนข้อ B ผิดเพราะ Tolkien ถูกเรียกว่า \"father of modern fantasy literature\" ไม่ใช่ classic literature และข้อ A ผิดเพราะมีนักเขียนแฟนตาซีมาก่อนเขา"
+          },
+
+          // Reading Passage 3: 27-29
+          {
+            num: 27, part: "Reading", passageId: "s2_reading3",
+            question: "What would be the best title of the passage?",
+            options: ["Engaging Learners", "Determined Students", "Practical Learning", "Traditional Education"],
+            answer: 0,
+            explanation: "ใจความสำคัญของทั้งบทความพูดถึงปัญหาเด็กนักเรียนขาดการมีส่วนร่วมในการเรียน (not feel engaged) และแนวทางแก้ปัญหาผ่าน Studio School เพื่อดึงดูดผู้เรียนให้มีส่วนร่วม (Engaging Learners)"
+          },
+          {
+            num: 28, part: "Reading", passageId: "s2_reading3",
+            question: "According to a report in Paragraph 2, why do nearly a third of students in the UK not complete their education?",
+            options: ["They do not feel engaged with their studies.", "They do not succeed in teacher-centered and test-focused schools.", "They do not think their schooling meets their needs for future careers.", "They struggle to see the relationship between traditional learning and their lives."],
+            answer: 2,
+            explanation: "ย่อหน้าที่ 2 ระบุชัดเจนว่า \"nearly a third of students do not complete their education because they don't think their schooling is relevant to the kind of work they will do in the future.\""
+          },
+          {
+            num: 29, part: "Reading", passageId: "s2_reading3",
+            question: "Which of the following best completes the blank (29) in Paragraph 3? (\"...a new model of schooling was needed - a model that _____.\")",
+            options: ["requires the majority of time to be spent in a classroom", "supports students who study in a competitive environment", "connects what students are learning to their own future plans", "encourages traditional schools to put more focus on measuring students' I.Q."],
+            answer: 2,
+            explanation: "ย่อหน้าที่ 3 และ 4 เน้นย้ำเรื่องการทำให้การเรียนรู้เชื่อมโยงกับชีวิตจริงและการทำงานในอนาคตของนักเรียน"
+          },
+
+          // Writing 30
+          {
+            num: 30, part: "Writing", passageId: "s2_writing",
+            question: "Read the formal email beginning with \"(30) Dear Mr. Smith,\" and choose the best alternative to replace the underlined phrase so that it has a similar meaning in a more informal style.",
+            options: ["Hi Mr. Smith,", "Smith,", "Dear Sir,", "Hello Smith,"],
+            answer: 3,
+            explanation: "ตรงตาม Key เฉลยข้อ 51=4 ในไฟล์ต้นฉบับ (\"Hello Smith,\") เป็นคำทักทายที่ลดระดับความเป็นทางการลงจาก \"Dear Mr. Smith,\""
+          }
+        ]
+      },
+
+      // ==================== SET 3: EXIT EXAM ชุด B (1-48) ====================
+      {
+        id: "set3",
+        badge: "ชุดที่ 3 • ชุด B",
+        title: "Exit Exam ชุด B",
+        subtitle: "เรียงลำดับใหม่ตั้งแต่ข้อ 1–48 ครบทั้ง Grammar, Error, Cloze Test (Diary & Football) และ Language Function 2 บทสนทนา",
+        recommendedMinutes: 50,
+        partsSummary: [
+          "Part I: Grammar (ข้อ 1–15)",
+          "Error Identification (ข้อ 16–18)",
+          "Part III: Cloze Test — Diary & Football in USA (ข้อ 19–28)",
+          "Part IV: Language Function — Conversation 1 & 2 (ข้อ 29–48)"
+        ],
+        questions: [
+          // Grammar 1-15
+          {
+            num: 1, part: "Grammar",
+            question: "Boss: Jimmy is at the farewell party, _____?\nJones: Yes, I invited him, and he accepted the invitation.",
+            options: ["is he", "isn't he", "does he", "doesn't he"],
+            answer: 1,
+            explanation: "Question Tag ของประโยคบอกเล่า \"Jimmy is...\" กริยาช่วยคือ is จึงใช้รูปปฏิเสธย่อกับสรรพนามแทน Jimmy ว่า \"isn't he\""
+          },
+          {
+            num: 2, part: "Grammar",
+            question: "If everyone _____ vegan, the world's CO2 emissions _____ by 70% by 2050.",
+            options: ["went / would drop", "goes / drop", "goes / will drop", "would go / drop"],
+            answer: 0,
+            explanation: "ประโยคเงื่อนไขสมมติในปัจจุบัน/อนาคตที่แทบเป็นไปไม่ได้ (If-Clause Type 2: If + V.2, would + V.inf) เพราะในความเป็นจริงทุกคนไม่ได้ทานมังสวิรัติ (went / would drop) ตรงตาม Key ข้อ 2=1"
+          },
+          {
+            num: 3, part: "Grammar",
+            question: "It is snowing outside, and Chloe is wearing only a thin jacket. She _____ be freezing.",
+            options: ["must", "can't", "might", "may not"],
+            answer: 0,
+            explanation: "การคาดคะเนอย่างมั่นใจเต็มร้อยจากหลักฐานที่เห็นชัดเจน (หิมะตกแต่ใส่เสื้อบาง) ใช้ \"must\" (ต้องหนาวมากแน่ๆ)"
+          },
+          {
+            num: 4, part: "Grammar",
+            question: "No one is answering the phone at home. I think everyone _____ be out at the party or sleeping, but I'm not sure about it.",
+            options: ["will", "may", "won't", "might not"],
+            answer: 1,
+            explanation: "ผู้พูดระบุว่า \"I think ... but I'm not sure about it\" (ไม่แน่ใจ) จึงใช้ Modal verb แสดงความน่าจะเป็นที่อาจเกิดขึ้นคือ \"may\" (อาจจะ)"
+          },
+          {
+            num: 5, part: "Grammar", passageId: "s3_grammar_cloze",
+            question: "Blank (5): \"I (5) _____ to lose weight for weeks.\"",
+            options: ["try", "tried", "was trying", "have been trying"],
+            answer: 1,
+            explanation: "เล่าเรื่องราวที่เกิดขึ้นในอดีต (ตรงตาม Key เฉลยข้อ 5=2 คือ \"tried\")"
+          },
+          {
+            num: 6, part: "Grammar", passageId: "s3_grammar_cloze",
+            question: "Blank (6): \"Last night, while everyone (6) _____, I woke up.\"",
+            options: ["slept", "is sleeping", "was sleeping", "have slept"],
+            answer: 2,
+            explanation: "โครงสร้าง While + Past Continuous (was sleeping), Past Simple (I woke up) ใช้แสดงเหตุการณ์ที่กำลังดำเนินอยู่เมื่อคืนตอนที่ตื่นขึ้นมา"
+          },
+          {
+            num: 7, part: "Grammar", passageId: "s3_grammar_cloze",
+            question: "Blank (7): \"I went downstairs and (7) _____ for something in a fridge to eat.\"",
+            options: ["searched", "have searched", "was searching", "have been searching"],
+            answer: 0,
+            explanation: "การกระทำที่เกิดต่อเนื่องตามลำดับในอดีต (\"I went downstairs and searched...\") ใช้ Past Simple (searched)"
+          },
+          {
+            num: 8, part: "Grammar", passageId: "s3_grammar_cloze",
+            question: "Blank (8): \"I went back to sleep after I (8) _____ one spaghetti and two pieces of strawberry cheesecake.\"",
+            options: ["have had", "have", "was having", "had had"],
+            answer: 3,
+            explanation: "โครงสร้าง Past Simple (went back to sleep) + after + Past Perfect (had had): เหตุการณ์ที่กินเสร็จเรียบร้อยก่อนแล้วจึงกลับไปนอน ใช้ Past Perfect (had + V.3 = had had)"
+          },
+          {
+            num: 9, part: "Grammar",
+            question: "Maria _____ a problem at work every day. Her family has been telling her to quit the job, but she loves her job and finds it challenging.",
+            options: ["sorts out", "takes off", "goes on", "leads to"],
+            answer: 0,
+            explanation: "ประโยคถัดไปบอกว่าครอบครัวอยากให้เธอลาออก แต่เธอรักงานและมองว่าท้าทาย แสดงว่าเธอต้องแก้ปัญหา (sort out a problem) ที่ทำงานทุกวัน ส่วน \"go on\" ใช้กับ problem เป็นกรรมโดยตรงไม่ได้ และ take off / lead to ไม่เข้ากับความหมาย"
+          },
+          {
+            num: 10, part: "Grammar",
+            question: "Adam _____ in this company as a financial manager since he _____ here in 2015.",
+            options: ["has worked / moved", "worked / moved", "worked / has moved", "has worked / has moved"],
+            answer: 0,
+            explanation: "โครงสร้าง Present Perfect (has worked) + since + Past Simple (moved in 2015): ทำงานมาตั้งแต่ปี 2015 จนถึงปัจจุบัน ใช้ Present Perfect และเหตุการณ์ย้ายมาในปี 2015 ใช้ Past Simple"
+          },
+          {
+            num: 11, part: "Grammar",
+            question: "Joe: _____\nKell: Between 1936 and 1938. German Konrad Zuse created it in his parents' living room.",
+            options: ["When did the first computer invented?", "When had the first computer invented?", "When was the first computer invented?", "When has the first computer invented?"],
+            answer: 2,
+            explanation: "คำตอบบอกช่วงเวลาในอดีต (Between 1936 and 1938) และคอมพิวเตอร์ \"ถูกประดิษฐ์ขึ้น\" (Passive Voice) จึงต้องใช้โครงสร้างคำถามอดีตถูกกระทำ \"When was + S + V.3?\""
+          },
+          {
+            num: 12, part: "Grammar",
+            question: "Rita: _____\nHugo: I absolutely loved it. It was the best trip I've ever taken.",
+            options: ["How is your business trip in Iceland?", "How was your business trip in Iceland?", "How did your business trip in Iceland?", "How do your business trip in Iceland?"],
+            answer: 1,
+            explanation: "Hugo ตอบเป็นอดีตว่า \"I absolutely loved it. It was...\" แสดงว่าทริปจบไปแล้ว จึงต้องถามความรู้สึกด้วย Past Simple ของ Verb to be (\"How was...?\")"
+          },
+          {
+            num: 13, part: "Grammar",
+            question: "For 15 incredible seasons of her TV program called \"The Ellen Show\", Ellen _____ audiences all over the world laugh with her signature brand of humor.",
+            options: ["makes", "was made", "is making", "has been making"],
+            answer: 3,
+            explanation: "มีคำบอกระยะเวลาต่อเนื่อง \"For 15 incredible seasons\" แสดงความต่อเนื่องยาวนานของรายการตลอด 15 ซีซั่น จึงใช้ Present Perfect Continuous (\"has been making\") ตรงตาม Key เฉลยข้อ 13=4"
+          },
+          {
+            num: 14, part: "Grammar",
+            question: "Dana: Where have you been? I didn't see you last week.\nMike: I _____ to Egypt with my family.",
+            options: ["go", "went", "have gone", "have been going"],
+            answer: 1,
+            explanation: "ตอบคำถามเกี่ยวกับสัปดาห์ที่แล้ว (last week) ซึ่งเป็นอดีตที่จบไปแล้วและตอนนี้กลับมาแล้ว จึงใช้ Past Simple (\"went\")"
+          },
+          {
+            num: 15, part: "Grammar",
+            question: "Skytrax announced that Qatar Airways was voted _____ airline of the year 2021.",
+            options: ["better", "the better", "the best", "more best"],
+            answer: 2,
+            explanation: "การจัดอันดับสายการบินที่ดีที่สุดแห่งปี (Superlative) ใช้ \"the best\""
+          },
+
+          // Error Identification 16-18
+          {
+            num: 16, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe forecast (1) said that tomorrow the weather (2) was going to be (3) more worse (4) than today.",
+            options: ["1 (said)", "2 (was going to)", "3 (more worse)", "4 (than)"],
+            answer: 2,
+            explanation: "ข้อ 3 ผิด เพราะ worse เป็นรูปขั้นกว่าของ bad อยู่แล้ว ห้ามใช้ more ซ้อนข้างหน้า ให้ใช้ \"worse\" (หรือ much worse) เท่านั้น"
+          },
+          {
+            num: 17, part: "Error Identification",
+            question: "Identify the grammatical error:\n(1) Because of the Internet, (2) working at home (3) have become much (4) more common.",
+            options: ["1 (Because of)", "2 (working)", "3 (have become)", "4 (more common)"],
+            answer: 2,
+            explanation: "ข้อ 3 ผิด Subject-Verb Agreement เพราะประธานคือ Gerund \"working at home\" (การทำงานที่บ้าน) ถือเป็นเอกพจน์ กริยาจึงต้องใช้ \"has become\""
+          },
+          {
+            num: 18, part: "Error Identification",
+            question: "Identify the grammatical error:\nThe memo (1) issued by the HR Department (2) send to all (3) employees this morning (4) in order to inform new leave policies.",
+            options: ["1 (issued)", "2 (send)", "3 (employees)", "4 (in order to)"],
+            answer: 1,
+            explanation: "ข้อ 2 ผิด Voice และ Tense เพราะบันทึกข้อความ (The memo) \"ถูกส่ง\" ไปยังพนักงานเมื่อเช้านี้ (this morning) ต้องใช้รูป Passive Voice ในอดีตคือ \"was sent\""
+          },
+
+          // Cloze Test 19-28
+          {
+            num: 19, part: "Cloze Test", passageId: "s3_cloze1",
+            question: "Blank (19): \"I had breakfast (19) _____, and then I left the house at 8 o'clock still feeling half asleep.\"",
+            options: ["it wasn't good", "I wasn't feeling okay", "took a shower quickly", "a couple of cold sandwiches and coffee"],
+            answer: 3,
+            explanation: "เป็นส่วนขยายคำนาม \"breakfast\" เพื่อระบุว่าอาหารเช้าที่กินคืออะไร (แซนด์วิชเย็นๆ สองชิ้นกับกาแฟ)"
+          },
+          {
+            num: 20, part: "Cloze Test", passageId: "s3_cloze1",
+            question: "Blank (20): \"I left the house at 8 o'clock still feeling half asleep. (20) _____, the tube delay was killing me!\"",
+            options: ["Moreover", "However", "In other words", "As a result"],
+            answer: 1,
+            explanation: "ใช้คำเชื่อม \"However\" (อย่างไรก็ตาม) เพื่อเปลี่ยนประเด็นหรือเพิ่มอุปสรรคที่ทำให้เช้าวันนั้นแย่ลงไปอีก (รถไฟใต้ดินล่าช้ามาก) ตรงตาม Key เฉลยข้อ 52=2"
+          },
+          {
+            num: 21, part: "Cloze Test", passageId: "s3_cloze1",
+            question: "Blank (21): \"Anyway, I arrived at 8.45 and (21) _____ my essay on European history before I handed it in.\"",
+            options: ["looked up", "looked for", "looked over", "looked into"],
+            answer: 2,
+            explanation: "Phrasal verb \"look over\" แปลว่า ตรวจทานอย่างรวดเร็ว เหมาะกับบริบทการตรวจทานเรียงความก่อนส่งอาจารย์"
+          },
+          {
+            num: 22, part: "Cloze Test", passageId: "s3_cloze1",
+            question: "Blank (22): \"Lectures were great as usual, (22) _____ because of that good-looking girl in my class.\"",
+            options: ["so I was so much distracted", "and it was brought to my attention", "but it's hard to concentrate sometimes", "otherwise I did not pay attention to them"],
+            answer: 2,
+            explanation: "เชื่อมด้วยคำว่า \"but\" แสดงความขัดแย้งเล็กน้อย: การบรรยายดีเหมือนเคย \"แต่บางครั้งก็ยากที่จะมีสมาธิ\" เพราะมัวแต่มองผู้หญิงหน้าตาดีในห้อง"
+          },
+          {
+            num: 23, part: "Cloze Test", passageId: "s3_cloze1",
+            question: "Blank (23): \"It was the pub and I chatted to the good-looking girl. (23) _____\"",
+            options: ["Saturday's trip must be really fun!", "I ended up with going home alone!", "I suppose I'll go on Saturday's trip if she goes too!", "It seems that I will take part in the Saturday's trip if she attends it as well."],
+            answer: 3,
+            explanation: "ต่อเนื่องจากบทสนทนากับผู้หญิงคนนั้นในผับ จึงสรุปปิดท้ายไดอารี่ว่าดูเหมือนเขาจะเข้าร่วมทริปวันเสาร์ด้วยหากเธอไป (ตรงตาม Key เฉลยข้อ 55=4)"
+          },
+          {
+            num: 24, part: "Cloze Test", passageId: "s3_cloze2",
+            question: "Blank (24): \"Although football has become more widely known in the US, it will never find a way into the hearts and markets of American sports. (24) _____\"",
+            options: ["Football does not attract advertising agencies like other sports", "There are some differences between football and other sports", "Football has still been the most popular sport across the globe", "There are several reasons why football has not gained much popularity"],
+            answer: 3,
+            explanation: "เป็นประโยคปิดย่อหน้าแรกเพื่อเกริ่นนำเข้าสู่ย่อหน้าถัดไปที่แจกแจงสาเหตุต่างๆ (First of all..., Secondly..., Thirdly...)"
+          },
+          {
+            num: 25, part: "Cloze Test", passageId: "s3_cloze2",
+            question: "Blank (25): \"Unlike basketball and hockey, football has only a half-time break and injury time-out. (25) _____, there is less airtime of football games and less popularity in the US.\"",
+            options: ["If advertisements were made possible during a half-break and injury time-outs", "After television advertisements are aired during a half-break and injury time-outs", "Because it is very difficult to make television commercials when airing football games", "While television commercials are valued over ten thousand dollars per minute of airtime"],
+            answer: 2,
+            explanation: "เป็นอนุประโยคบอกเหตุผล (Because...) ที่อธิบายว่าทำไมฟุตบอลจึงมีเวลาออกอากาศและได้รับความนิยมในสหรัฐฯ น้อยกว่ากีฬาอื่น"
+          },
+          {
+            num: 26, part: "Cloze Test", passageId: "s3_cloze2",
+            question: "Blank (26): \"Thirdly, (26) _____. America loves sport games with scores like 72 to 54 in basketball.\"",
+            options: ["it takes much more time watching the football game than other sports", "the more scores players can make, the more exciting sports could be", "there is a high degree of violence and offense in a football game", "shooting on goal in football is more difficult than other sports"],
+            answer: 1,
+            explanation: "ประโยคถัดมาพูดถึงการทำแต้มสูงๆ (72 ต่อ 54 ในบาสเกตบอล vs 1 ต่อ 0 ในฟุตบอล) จึงต้องขึ้นต้นประเด็นที่สามด้วยเรื่องจำนวนแต้มและความตื่นเต้น"
+          },
+          {
+            num: 27, part: "Cloze Test", passageId: "s3_cloze2",
+            question: "Blank (27): \"(27) _____, Americans love to watch the condensed actions in a small field of vision.\"",
+            options: ["Finally", "By contrast", "Moreover", "For example"],
+            answer: 2,
+            explanation: "ใช้คำเชื่อม \"Moreover\" (ยิ่งไปกว่านั้น / นอกจากนี้) เพื่อเพิ่มเหตุผลสนับสนุนอีกข้อหนึ่งต่อจากสามข้อแรก (ตรงตาม Key เฉลยข้อ 59=3)"
+          },
+          {
+            num: 28, part: "Cloze Test", passageId: "s3_cloze2",
+            question: "Blank (28): \"To conclude, (28) _____. Football will never make itself the big time in the United States...\"",
+            options: ["no other sports are much more popular than football in the world", "football has been the most commercialized sport of all kinds of sports", "football will be more prevalent across the US if its playing strategies are changed", "football is not workable for television commercials and differs from other sports in playing strategies"],
+            answer: 3,
+            explanation: "เป็นประโยคสรุปใจความสำคัญทั้งหมดของบทความ ครอบคลุมทั้งเรื่องโฆษณาทางโทรทัศน์และรูปแบบกลยุทธ์การเล่นที่แตกต่างจากกีฬาอเมริกัน"
+          },
+
+          // Language Function 29-48
+          {
+            num: 29, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (29): Tom: Bad news, I didn't pass the chemistry test. I thought it would be easier than this. (29) _____",
+            options: ["I'm so excited", "I feel mournful", "I feel dumped and sad", "I'm energetic and strong"],
+            answer: 2,
+            explanation: "สอบวิชาเคมีไม่ผ่านจึงรู้สึกเศร้าและหดหู่ (ตรงตาม Key เฉลยข้อ 61=3 ส่วน mournful ใช้กับความโศกเศร้าเสียใจต่อการสูญเสีย/ความตาย)"
+          },
+          {
+            num: 30, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (30): Billy: ...I know what it feels like to fail the test. (30) _____ when I failed a math test last year.",
+            options: ["I felt different", "It was pretty terrific", "It was stupid and difficult", "I felt foolish and depressed"],
+            answer: 3,
+            explanation: "Billy แสดงความเห็นใจโดยเล่าประสบการณ์ตอนสอบคณิตศาสตร์ตกเมื่อปีที่แล้วว่าเขาก็รู้สึกโง่และซึมเศร้าเหมือนกัน"
+          },
+          {
+            num: 31, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (31): Billy: You're starting to lose your self-esteem. It happens when (31) _____.",
+            options: ["you're less appreciating yourself", "you're gaining more self-confident", "you're losing your mind and going insane", "you're becoming vulnerable and want to live alone"],
+            answer: 0,
+            explanation: "ขยายความคำว่า \"lose your self-esteem\" (สูญเสียความภาคภูมิใจในตนเอง) ว่าเกิดขึ้นเมื่อเราเห็นคุณค่าในตัวเองน้อยลง"
+          },
+          {
+            num: 32, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (32): Tom: ...I need to do something so that (32) _____.",
+            options: ["it gets worse", "I can feel happy and mournful", "it becomes more difficult for me", "I can feel lively and cheerful again"],
+            answer: 3,
+            explanation: "Tom ต้องการพักผ่อนช่วงปิดเทอมเพื่อจะได้กลับมารู้สึกสดชื่นและร่าเริงอีกครั้ง"
+          },
+          {
+            num: 33, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (33): Billy: You should visit Doi Suthep. I've been there many times. Oh my god! (33) _____ I stood looking at the view for a long time.",
+            options: ["The scene is gloomy", "The view is breathtaking", "The place is crowded", "The atmosphere is tense"],
+            answer: 1,
+            explanation: "ประโยคถัดมาบอกว่ายืนมองวิวอยู่นานมาก แสดงว่าวิวที่ดอยสุเทพสวยจนแทบลืมหายใจ (\"The view is breathtaking\")"
+          },
+          {
+            num: 34, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (34): Billy: The view in the morning is (34) _____; the sea of cloud is great.",
+            options: ["stunning and boring", "scorching hot and dry", "impressive and disgusting", "splendid and amazing"],
+            answer: 3,
+            explanation: "ชื่นชมทะเลหมอกยามเช้าว่ายอดเยี่ยมมาก คำคุณศัพท์คู่ขนานเชิงบวกทั้งหมดคือ \"splendid and amazing\" (งดงามและน่าทึ่ง)"
+          },
+          {
+            num: 35, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (35): Tom: ...By being vain, I mean she thinks (35) _____. She thinks she is the most beautiful in the world.",
+            options: ["she is bossy", "she is intelligent and clever", "she feels superior and inferior", "she is above and better than others"],
+            answer: 3,
+            explanation: "อธิบายความหมายของคำว่า \"vain\" (หลงตัวเอง/หยิ่งยโส) คือคิดว่าตัวเองอยู่เหนือกว่าและดีกว่าคนอื่น"
+          },
+          {
+            num: 36, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (36): Billy: ...I can take you to the spot where no one hardly visits. (36) _____",
+            options: ["My hands are shaking", "This spot is similar to others", "The view at this spot is astonishing", "The scene with young elephants was dull"],
+            answer: 2,
+            explanation: "โน้มน้าวให้ไปจุดชมวิวลับที่แทบไม่มีคนรู้จักโดยบอกว่าวิวที่จุดนี้น่าอัศจรรย์มาก"
+          },
+          {
+            num: 37, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (37): Billy: Besides, my uncle (37) _____ in Chiang Mai around the time we visit Doi Suthep. He usually goes there to look after his business at this time of year.",
+            options: ["isn't expected to be", "will definitively be", "is supposed to be", "should be unavailable"],
+            answer: 1,
+            explanation: "ประโยคถัดมายืนยันว่าลุงมักจะไปดูแลธุรกิจที่เชียงใหม่ช่วงนี้ของทุกปีและสามารถพาไปดอยสุเทพได้ จึงมั่นใจว่าลุง \"จะอยู่ที่นั่นอย่างแน่นอน\" (ตรงตาม Key เฉลยข้อ 69=2)"
+          },
+          {
+            num: 38, part: "Language Function", passageId: "s3_conv1",
+            question: "Blank (38): Tom: And (38) _____ book the rooms as soon as possible. This is the high season; the rooms are occupied fast.",
+            options: ["it's difficult to", "it's not necessary to", "we are supposed to", "we shouldn't be hurry to"],
+            answer: 2,
+            explanation: "เป็นช่วงไฮซีซั่นและห้องพักเต็มเร็ว พวกเราจึงควรรีบจองห้องพักให้เร็วที่สุด (\"we are supposed to\")"
+          },
+          {
+            num: 39, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (39): Bruce: It's our 10th anniversary, darling. We should go somewhere to celebrate our long love.\nMolly: (39) _____ It is the most romantic city in Europe. I've never been there.",
+            options: ["Why don't we go to Paris?", "What do you know about Paris?", "This is my view on visiting Paris.", "I'll show my pictures when I visited Paris."],
+            answer: 0,
+            explanation: "Molly เสนอสถานที่ฉลองครบรอบแต่งงาน 10 ปีด้วยประโยคชักชวน \"Why don't we go to Paris?\" (ทำไมเราไม่ไปปารีสกันล่ะ)"
+          },
+          {
+            num: 40, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (40): Bruce: I love the idea baby. (40) _____ Besides, we still need to save money.",
+            options: ["But I think it is unaffordable", "But we need to go to the bank first", "I'd like to know if you could arrange the trip", "If you ask me, it is great to bring our baby with us"],
+            answer: 0,
+            explanation: "Bruce เห็นด้วยว่าไอเดียดี แต่ติดเรื่องงบประมาณ (\"แต่ผมคิดว่ามันแพงเกินกำลังจ่ายของเรา\")"
+          },
+          {
+            num: 41, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (41): Molly: I almost forgot that we need to save money for the renovation of our kitchen. (41) _____ that a Paris trip will cost us a great fortune.",
+            options: ["I'm not sure", "I do still wish", "I do agree with you", "I don't go along with you"],
+            answer: 2,
+            explanation: "Molly นึกขึ้นได้ว่าต้องเก็บเงินรีโนเวทครัว จึงตอบเห็นด้วยกับ Bruce ว่าทริปปารีสต้องใช้เงินมหาศาล (\"I do agree with you\")"
+          },
+          {
+            num: 42, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (42): Molly: So, (42) _____",
+            options: ["what do you think about going to Seoul?", "is it a good idea to stay at home and do nothing?", "what do you think about postponing the renovation?", "do you think it is a good idea to wait until next year?"],
+            answer: 3,
+            explanation: "เมื่อเห็นว่าปีนี้ต้องใช้เงินซ่อมครัว Molly จึงถามความเห็นว่าเลื่อนทริปไปรอปีหน้าดีไหม"
+          },
+          {
+            num: 43, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (43): Bruce: Honey! (43) _____ Remember that besides the renovation expense, we also need to buy new electrical appliances to be used in our new kitchen.",
+            options: ["Have you considered our budget for the renovation?", "Let's book the tickets to Paris right away!", "We don't need any new appliances at all.", "Why don't we cancel the kitchen renovation?"],
+            answer: 0,
+            explanation: "Bruce ย้ำเตือนให้คำนึงถึงงบประมาณการรีโนเวทครัวและค่าเครื่องใช้ไฟฟ้าใหม่ที่ต้องซื้อเพิ่ม"
+          },
+          {
+            num: 44, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (44): Molly: (44) _____, but I think we can make it cheaper by choosing a low-cost airline.",
+            options: ["I know it is unaffordable", "We have plenty of extra cash", "Paris is the cheapest city to visit", "I don't care about the budget"],
+            answer: 0,
+            explanation: "Molly ยอมรับว่าเข้าใจว่ามันแพงเกินงบ (\"I know it is unaffordable\") แต่พยายามเสนอทางออกให้ถูกลงด้วยการนั่งสายการบินโลว์คอสต์"
+          },
+          {
+            num: 45, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (45): Bruce: (45) _____, it is still expensive.",
+            options: ["Even if we choose a low-cost airline", "Because flights to Paris are always free", "Since we already bought the appliances", "Although we don't need a hotel room"],
+            answer: 0,
+            explanation: "Bruce แย้งว่าถึงแม้จะเลือกสายการบินโลว์คอสต์ ค่าใช้จ่ายโดยรวมก็ยังแพงอยู่ดี"
+          },
+          {
+            num: 46, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (46): Bruce: (46) _____ going somewhere in our country, Thailand? You know after we finish with the kitchen, we can save money for a year and then we can go to Paris.",
+            options: ["What do you think about", "Why don't we avoid", "Have you ever hated", "Do you refuse"],
+            answer: 0,
+            explanation: "Bruce เสนอทางเลือกใหม่โดยถามความเห็นว่า \"What do you think about going somewhere in our country, Thailand?\" (ตามด้วย V.ing)"
+          },
+          {
+            num: 47, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (47): Molly: (47) _____ I haven't been to the beach for ages. I can't wait.",
+            options: ["I do agree with you!", "I don't like the beach at all.", "That sounds like a terrible idea.", "I'd rather stay home and clean."],
+            answer: 0,
+            explanation: "Molly เห็นด้วยอย่างยินดีที่จะไปเที่ยวทะเลกระบี่ในเมืองไทย (\"I do agree with you!\") เพราะไม่ได้ไปทะเลมานานมากแล้ว"
+          },
+          {
+            num: 48, part: "Language Function", passageId: "s3_conv2",
+            question: "Blank (48): Bruce: (48) _____ a hotel room and airline tickets? I'm so excited for this trip.",
+            options: ["Could you help me arrange", "Why should we cancel", "Did you forget to pay", "Are we going to sell"],
+            answer: 0,
+            explanation: "Bruce ถามชวนช่วยกันจัดการจองห้องพักโรงแรมและตั๋วเครื่องบินด้วยความตื่นเต้นสำหรับทริปกระบี่"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      view: "home", // 'home' | 'exam' | 'result'
+      mode: "simulation", // 'simulation' | 'practice'
+      currentSet: null,
+      currentIndex: 0,
+      answers: {}, // { questionIndex: optionIndex }
+      flags: {},   // { questionIndex: true }
+      revealedPractice: {}, // { questionIndex: true }
+      timerInterval: null,
+      secondsElapsed: 0,
+      secondsRemaining: 0,
+      reviewFilter: "all" // 'all' | 'incorrect' | 'correct' | 'unanswered'
+    };
+
+    const CHOICE_LETTERS = ["A", "B", "C", "D"];
+
+    // =========================================================================
+    // 3. INITIALIZATION & HOME RENDERING
+    // =========================================================================
+    function init() {
+      renderExamCards();
+    }
+
+    function selectMode(mode) {
+      state.mode = mode;
+      const simBtn = document.getElementById("modeSimBtn");
+      const pracBtn = document.getElementById("modePracticeBtn");
+      const desc = document.getElementById("modeDescription");
+
+      if (mode === "simulation") {
+        simBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-white text-indigo-700 shadow-sm";
+        pracBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+        desc.textContent = "* โหมดจำลองสอบจริง: ระบบจะจับเวลาถอยหลังตามสัดส่วนข้อสอบ และแสดงคะแนนพร้อมเฉลยละเอียดทั้งหมดเมื่อกดส่งข้อสอบ";
+      } else {
+        pracBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-white text-indigo-700 shadow-sm";
+        simBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+        desc.textContent = "* โหมดฝึกฝน: จับเวลาเดินหน้า สามารถกดปุ่ม 'ตรวจคำตอบข้อนี้' ระหว่างทำข้อสอบแต่ละข้อได้ตลอดเวลา";
+      }
+    }
+
+    function renderExamCards() {
+      const container = document.getElementById("examCardsContainer");
+      container.innerHTML = EXAM_SETS.map((set) => {
+        const qCount = set.questions.length;
+        const partsHtml = set.partsSummary.map(p => `
+          <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-600">
+            <svg class="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>${p}</span>
+          </li>
+        `).join("");
+
+        return `
+          <div class="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">${set.badge}</span>
+                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">${qCount} ข้อ</span>
+              </div>
+              <h3 class="text-xl font-bold text-slate-900 mb-1.5 en-text">${set.title}</h3>
+              <p class="text-sm text-slate-500 leading-relaxed mb-5">${set.subtitle}</p>
+
+              <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 mb-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">โครงสร้างข้อสอบ</p>
+                <ul class="space-y-2">
+                  ${partsHtml}
+                </ul>
+              </div>
+            </div>
+
+            <div class="pt-2 space-y-3">
+              <div class="flex items-center justify-between text-xs sm:text-sm text-slate-500 px-1">
+                <span class="flex items-center gap-1">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  เวลาแนะนำ: ${set.recommendedMinutes} นาที
+                </span>
+                <span>เกณฑ์ผ่าน: 60%</span>
+              </div>
+              <button onclick="startExam('${set.id}')" class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2">
+                <span>เริ่มทำข้อสอบชุดนี้</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 4. START EXAM & TIMER MANAGEMENT
+    // =========================================================================
+    function startExam(setId) {
+      const selectedSet = EXAM_SETS.find(s => s.id === setId);
+      if (!selectedSet) return;
+
+      state.currentSet = selectedSet;
+      state.currentIndex = 0;
+      state.answers = {};
+      state.flags = {};
+      state.revealedPractice = {};
+      state.secondsElapsed = 0;
+      state.secondsRemaining = selectedSet.recommendedMinutes * 60;
+
+      // Switch views
+      switchView("exam");
+
+      // Update header
+      document.getElementById("headerSetName").textContent = selectedSet.title;
+      document.getElementById("headerModeBadge").textContent =
+        state.mode === "simulation" ? "โหมดจำลองสอบจริง (จับเวลาถอยหลัง)" : "โหมดฝึกฝน (ตรวจคำตอบได้ทันที)";
+
+      startTimer();
+      renderPartTabs();
+      renderCurrentQuestion();
+      renderNavigator();
+      updateProgressStats();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerUI();
+      state.timerInterval = setInterval(() => {
+        state.secondsElapsed++;
+        if (state.mode === "simulation") {
+          state.secondsRemaining--;
+          if (state.secondsRemaining <= 0) {
+            state.secondsRemaining = 0;
+            updateTimerUI();
+            stopTimer();
+            showModal({
+              title: "หมดเวลาทำข้อสอบ!",
+              message: "ระบบได้บันทึกคำตอบทั้งหมดของคุณเรียบร้อยแล้ว กดตกลงเพื่อดูผลคะแนนและเฉลยละเอียด",
+              confirmText: "ดูผลคะแนน",
+              hideCancel: true,
+              onConfirm: () => finalizeAndShowResults()
+            });
+            return;
+          }
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById("timerDisplay");
+      const box = document.getElementById("timerBox");
+      if (state.mode === "simulation") {
+        display.textContent = formatTime(state.secondsRemaining);
+        if (state.secondsRemaining <= 180) {
+          box.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-mono text-sm font-bold animate-pulse";
+        } else {
+          box.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-mono text-sm font-semibold";
+        }
+      } else {
+        display.textContent = formatTime(state.secondsElapsed);
+        box.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono text-sm font-semibold";
+      }
+    }
+
+    // =========================================================================
+    // 5. EXAM INTERFACE RENDERING (SPLIT-SCREEN FOR PASSAGES)
+    // =========================================================================
+    function renderPartTabs() {
+      const container = document.getElementById("partTabsContainer");
+      const parts = [];
+      state.currentSet.questions.forEach((q, idx) => {
+        if (!parts.some(p => p.name === q.part)) {
+          parts.push({ name: q.part, firstIndex: idx });
+        }
+      });
+
+      const currentPart = state.currentSet.questions[state.currentIndex].part;
+
+      container.innerHTML = parts.map(p => {
+        const isActive = p.name === currentPart;
+        return `
+          <button onclick="jumpToQuestion(${p.firstIndex})"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition ${
+              isActive
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }">
+            ${p.name}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderCurrentQuestion() {
+      const qList = state.currentSet.questions;
+      const idx = state.currentIndex;
+      const q = qList[idx];
+      const userAns = state.answers[idx];
+      const isFlagged = !!state.flags[idx];
+      const isPracticeRevealed = state.mode === "practice" && !!state.revealedPractice[idx];
+      const passageObj = q.passageId ? PASSAGES[q.passageId] : null;
+
+      // Format question text nicely (preserving line breaks)
+      const formattedQuestion = q.question.replace(/\n/g, "<br/>");
+
+      // Build Options HTML
+      const optionsHtml = q.options.map((opt, optIdx) => {
+        const isSelected = userAns === optIdx;
+        const isCorrectOpt = q.answer === optIdx;
+
+        let cardClass = "border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 text-slate-800";
+        let badgeClass = "bg-slate-100 text-slate-600 border-slate-200";
+        let statusIcon = "";
+
+        if (isPracticeRevealed) {
+          if (isCorrectOpt) {
+            cardClass = "border-emerald-500 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-500";
+            badgeClass = "bg-emerald-600 text-white border-emerald-600";
+            statusIcon = `<span class="text-xs font-bold text-emerald-700 ml-auto shrink-0">✓ เฉลยที่ถูกต้อง</span>`;
+          } else if (isSelected && !isCorrectOpt) {
+            cardClass = "border-rose-400 bg-rose-50/80 text-rose-950";
+            badgeClass = "bg-rose-600 text-white border-rose-600";
+            statusIcon = `<span class="text-xs font-bold text-rose-600 ml-auto shrink-0">✗ คำตอบของคุณ</span>`;
+          } else {
+            cardClass = "border-slate-200 bg-slate-50/60 text-slate-500 opacity-75";
+          }
+        } else if (isSelected) {
+          cardClass = "border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600";
+          badgeClass = "bg-indigo-600 text-white border-indigo-600";
+        }
+
+        return `
+          <button type="button" onclick="selectOption(${optIdx})"
+            class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition flex items-center gap-3.5 group ${cardClass}">
+            <span class="w-8 h-8 rounded-xl border flex items-center justify-center font-bold text-sm shrink-0 transition en-text ${badgeClass}">
+              ${CHOICE_LETTERS[optIdx]}
+            </span>
+            <span class="text-sm sm:text-base font-medium en-text leading-snug">${opt}</span>
+            ${statusIcon}
+          </button>
+        `;
+      }).join("");
+
+      // Practice Mode Instant Explanation Box
+      const practiceExplanationHtml = isPracticeRevealed ? `
+        <div class="mt-5 p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200 text-slate-800 space-y-1.5">
+          <div class="flex items-center gap-2 text-amber-900 font-bold text-sm sm:text-base">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span>คำอธิบายเฉลย (ข้อที่ ${q.num})</span>
+          </div>
+          <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${q.explanation}</p>
+        </div>
+      ` : "";
+
+      // Practice Mode Reveal Button
+      const practiceButtonHtml = state.mode === "practice" && !isPracticeRevealed ? `
+        <button type="button" onclick="revealPracticeAnswer()"
+          class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>ตรวจคำตอบข้อนี้</span>
+        </button>
+      ` : "";
+
+      // Question Card HTML
+      const questionCardHtml = `
+        <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <!-- Top Question Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-bold text-sm">
+                  ข้อที่ ${q.num}
+                </span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  ${q.part} (${idx + 1} / ${qList.length})
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${practiceButtonHtml}
+                <button type="button" onclick="toggleFlag()"
+                  class="px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    isFlagged
+                      ? "bg-amber-50 border-amber-300 text-amber-700"
+                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }">
+                  <svg class="w-4 h-4 ${isFlagged ? "fill-amber-400 text-amber-500" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                  </svg>
+                  <span>${isFlagged ? "ปักธงแล้ว" : "ปักธงทบทวน"}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Question Prompt -->
+            <div class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed mb-6 en-text">
+              ${formattedQuestion}
+            </div>
+
+            <!-- Options List -->
+            <div class="space-y-3">
+              ${optionsHtml}
+            </div>
+
+            ${practiceExplanationHtml}
+          </div>
+
+          <!-- Bottom Navigation Controls -->
+          <div class="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-slate-100">
+            <button type="button" onclick="prevQuestion()" ${idx === 0 ? "disabled" : ""}
+              class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>ข้อก่อนหน้า</span>
+            </button>
+
+            ${
+              idx < qList.length - 1
+                ? `<button type="button" onclick="nextQuestion()"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+                    <span>ข้อถัดไป</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>`
+                : `<button type="button" onclick="requestSubmitExam()"
+                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+                    <span>ส่งข้อสอบทั้งหมด</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>`
+            }
+          </div>
+        </div>
+      `;
+
+      const workspace = document.getElementById("questionWorkspace");
+
+      if (passageObj) {
+        // Split-Screen Layout: Left Passage (Scrollable), Right Question
+        workspace.innerHTML = `
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- Passage Column -->
+            <div class="xl:col-span-6 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-indigo-800">${passageObj.title}</h3>
+                  <p class="text-xs text-slate-500">${passageObj.subtitle}</p>
+                </div>
+                <button type="button" onclick="toggleMobilePassage()" class="xl:hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">
+                  ย่อ/ขยายบทความ
+                </button>
+              </div>
+              <div id="passageBodyBox" class="p-5 sm:p-6 text-sm sm:text-[15px] text-slate-700 leading-relaxed en-text max-h-[65vh] overflow-y-auto">
+                ${passageObj.content}
+              </div>
+            </div>
+
+            <!-- Question Column -->
+            <div class="xl:col-span-6">
+              ${questionCardHtml}
+            </div>
+          </div>
+        `;
+      } else {
+        // Single Centered Card for Standalone Grammar / Error Questions
+        workspace.innerHTML = questionCardHtml;
+      }
+
+      renderPartTabs();
+    }
+
+    function toggleMobilePassage() {
+      const box = document.getElementById("passageBodyBox");
+      if (box) {
+        box.classList.toggle("hidden");
+      }
+    }
+
+    function selectOption(optIdx) {
+      state.answers[state.currentIndex] = optIdx;
+      renderCurrentQuestion();
+      renderNavigator();
+      updateProgressStats();
+    }
+
+    function revealPracticeAnswer() {
+      state.revealedPractice[state.currentIndex] = true;
+      renderCurrentQuestion();
+    }
+
+    function toggleFlag() {
+      if (state.flags[state.currentIndex]) {
+        delete state.flags[state.currentIndex];
+      } else {
+        state.flags[state.currentIndex] = true;
+      }
+      renderCurrentQuestion();
+      renderNavigator();
+      updateProgressStats();
+    }
+
+    function prevQuestion() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderCurrentQuestion();
+        renderNavigator();
+      }
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < state.currentSet.questions.length - 1) {
+        state.currentIndex++;
+        renderCurrentQuestion();
+        renderNavigator();
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.currentIndex = idx;
+      renderCurrentQuestion();
+      renderNavigator();
+    }
+
+    function renderNavigator() {
+      const qList = state.currentSet.questions;
+      const buttonsHtml = qList.map((q, idx) => {
+        const isCurrent = idx === state.currentIndex;
+        const isAnswered = state.answers[idx] !== undefined;
+        const isFlagged = !!state.flags[idx];
+
+        let btnStyle = "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+        if (isAnswered) {
+          btnStyle = "bg-indigo-600 text-white border-indigo-600";
+        }
+        if (isFlagged && !isAnswered) {
+          btnStyle = "bg-amber-100 text-amber-800 border-amber-400";
+        }
+        if (isCurrent) {
+          btnStyle += " ring-2 ring-offset-1 ring-indigo-600 font-extrabold";
+        }
+
+        return `
+          <button type="button" onclick="jumpToQuestion(${idx}); closeMobileNavIfOpen();"
+            class="relative h-9 rounded-xl border text-xs font-semibold transition flex items-center justify-center en-text ${btnStyle}">
+            ${q.num}
+            ${isFlagged ? `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("navigatorGrid").innerHTML = buttonsHtml;
+      document.getElementById("mobileNavigatorGrid").innerHTML = buttonsHtml;
+    }
+
+    function updateProgressStats() {
+      const total = state.currentSet.questions.length;
+      const answered = Object.keys(state.answers).length;
+      const flagged = Object.keys(state.flags).length;
+      const percent = Math.round((answered / total) * 100);
+
+      document.getElementById("answeredCountText").textContent = `${answered}/${total}`;
+      document.getElementById("flaggedCountText").textContent = `${flagged}`;
+      document.getElementById("navProgressPercent").textContent = `${percent}%`;
+      document.getElementById("examProgressBar").style.width = `${percent}%`;
+    }
+
+    function toggleNavigatorDrawer() {
+      const modal = document.getElementById("mobileNavModal");
+      modal.classList.toggle("hidden");
+    }
+
+    function closeMobileNavIfOpen() {
+      const modal = document.getElementById("mobileNavModal");
+      if (!modal.classList.contains("hidden")) {
+        modal.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 6. SUBMIT EXAM & SCORE REPORT / DETAILED EXPLANATION
+    // =========================================================================
+    function requestSubmitExam() {
+      const total = state.currentSet.questions.length;
+      const answered = Object.keys(state.answers).length;
+      const unanswered = total - answered;
+
+      if (unanswered > 0) {
+        showModal({
+          title: "ยังมีข้อสอบที่ยังไม่ได้ตอบ",
+          message: `คุณทำข้อสอบไปแล้ว ${answered} จาก ${total} ข้อ (เหลืออีก ${unanswered} ข้อที่ยังไม่ได้เลือกคำตอบ) ต้องการส่งข้อสอบเลยหรือไม่?`,
+          confirmText: "ส่งข้อสอบเลย",
+          cancelText: "กลับไปทำต่อ",
+          onConfirm: () => finalizeAndShowResults()
+        });
+      } else {
+        showModal({
+          title: "ยืนยันการส่งข้อสอบ",
+          message: `คุณทำข้อสอบครบทั้ง ${total} ข้อเรียบร้อยแล้ว ต้องการส่งกระดาษคำตอบเพื่อตรวจคะแนนเลยหรือไม่?`,
+          confirmText: "ส่งข้อสอบและดูเฉลย",
+          cancelText: "ทบทวนอีกครั้ง",
+          onConfirm: () => finalizeAndShowResults()
+        });
+      }
+    }
+
+    function finalizeAndShowResults() {
+      stopTimer();
+      switchView("result");
+
+      const qList = state.currentSet.questions;
+      const total = qList.length;
+      let correctCount = 0;
+      let unansweredCount = 0;
+      let wrongAnsweredCount = 0;
+
+      // Track breakdown by Part
+      const partStats = {};
+
+      qList.forEach((q, idx) => {
+        if (!partStats[q.part]) {
+          partStats[q.part] = { total: 0, correct: 0 };
+        }
+        partStats[q.part].total++;
+
+        const userAns = state.answers[idx];
+        if (userAns === undefined) {
+          unansweredCount++;
+        } else if (userAns === q.answer) {
+          correctCount++;
+          partStats[q.part].correct++;
+        } else {
+          wrongAnsweredCount++;
+        }
+      });
+
+      const totalIncorrectOrUnanswered = total - correctCount;
+      const percentage = Math.round((correctCount / total) * 100);
+      const isPassed = percentage >= 60;
+
+      // Populate Overview Header
+      document.getElementById("resultSetBadge").textContent = `${state.currentSet.badge} — ${state.currentSet.title}`;
+      const passBadge = document.getElementById("resultPassBadge");
+      if (isPassed) {
+        passBadge.textContent = "ผ่านเกณฑ์ (Passed ≥ 60%)";
+        passBadge.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold";
+      } else {
+        passBadge.textContent = "ไม่ผ่านเกณฑ์ (ต่ำกว่า 60%)";
+        passBadge.className = "px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold";
+      }
+
+      document.getElementById("resultSummarySubtext").textContent =
+        isPassed
+          ? "ยอดเยี่ยมมาก! คุณทำคะแนนได้ตามเกณฑ์มาตรฐาน สามารถทบทวนข้อที่ผิดด้านล่างเพื่อความแม่นยำยิ่งขึ้น"
+          : "ไม่ต้องกังวล! ลองอ่านคำอธิบายเฉลยอย่างละเอียดในแต่ละข้อด้านล่าง แล้วกลับมาฝึกทำใหม่อีกครั้ง";
+
+      document.getElementById("resTotalScore").textContent = correctCount;
+      document.getElementById("resMaxScore").textContent = total;
+      document.getElementById("resPercentage").textContent = `${percentage}%`;
+      document.getElementById("resCorrectCount").textContent = correctCount;
+      document.getElementById("resIncorrectCount").textContent = totalIncorrectOrUnanswered;
+      document.getElementById("resTimeTaken").textContent = `เวลาที่ใช้ทำข้อสอบ: ${formatTime(state.secondsElapsed)}`;
+
+      // Filter Counts
+      document.getElementById("countAllFilter").textContent = total;
+      document.getElementById("countIncorrectFilter").textContent = wrongAnsweredCount;
+      document.getElementById("countCorrectFilter").textContent = correctCount;
+      document.getElementById("countUnansweredFilter").textContent = unansweredCount;
+
+      // Render Part Breakdown Bars
+      const breakdownContainer = document.getElementById("partBreakdownContainer");
+      breakdownContainer.innerHTML = Object.entries(partStats).map(([partName, stat]) => {
+        const pct = Math.round((stat.correct / stat.total) * 100);
+        const barColor = pct >= 60 ? "bg-emerald-500" : "bg-amber-500";
+        return `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="font-bold text-slate-800">${partName}</span>
+              <span class="font-semibold text-slate-600 en-text">${stat.correct} / ${stat.total} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      state.reviewFilter = "all";
+      updateFilterButtonsUI();
+      renderReviewList();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setReviewFilter(filter) {
+      state.reviewFilter = filter;
+      updateFilterButtonsUI();
+      renderReviewList();
+    }
+
+    function updateFilterButtonsUI() {
+      const f = state.reviewFilter;
+      const inactiveClass = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+
+      document.getElementById("filterAllBtn").className =
+        f === "all" ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition shadow-sm" : inactiveClass;
+      document.getElementById("filterIncorrectBtn").className =
+        f === "incorrect" ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 text-white transition shadow-sm" : inactiveClass;
+      document.getElementById("filterCorrectBtn").className =
+        f === "correct" ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition shadow-sm" : inactiveClass;
+      document.getElementById("filterUnansweredBtn").className =
+        f === "unanswered" ? "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-700 text-white transition shadow-sm" : inactiveClass;
+    }
+
+    function renderReviewList() {
+      const container = document.getElementById("reviewListContainer");
+      const qList = state.currentSet.questions;
+
+      const filteredItems = qList
+        .map((q, idx) => {
+          const userAns = state.answers[idx];
+          const isUnanswered = userAns === undefined;
+          const isCorrect = !isUnanswered && userAns === q.answer;
+          const isIncorrect = !isUnanswered && userAns !== q.answer;
+          return { q, idx, userAns, isCorrect, isIncorrect, isUnanswered };
+        })
+        .filter(item => {
+          if (state.reviewFilter === "incorrect") return item.isIncorrect;
+          if (state.reviewFilter === "correct") return item.isCorrect;
+          if (state.reviewFilter === "unanswered") return item.isUnanswered;
+          return true;
+        });
+
+      if (filteredItems.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 text-slate-500">
+            <p class="font-bold text-base text-slate-700 mb-1">ไม่มีรายการข้อสอบในหมวดตัวกรองนี้</p>
+            <p class="text-sm">ลองเลือกตัวกรอง "ทั้งหมด" เพื่อดูเฉลยทุกข้อ</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredItems.map(({ q, userAns, isCorrect, isUnanswered }) => {
+        const statusBadge = isCorrect
+          ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">✓ ตอบถูก</span>`
+          : isUnanswered
+            ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">− ไม่ได้ตอบ</span>`
+            : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">✗ ตอบผิด</span>`;
+
+        const optionsHtml = q.options.map((opt, optIdx) => {
+          const isUserChoice = userAns === optIdx;
+          const isRightAnswer = q.answer === optIdx;
+
+          let rowStyle = "border-slate-200 bg-slate-50/50 text-slate-600";
+          let letterStyle = "bg-white text-slate-500 border-slate-200";
+          let tagHtml = "";
+
+          if (isRightAnswer && isUserChoice) {
+            rowStyle = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold";
+            letterStyle = "bg-emerald-600 text-white border-emerald-600";
+            tagHtml = `<span class="ml-auto text-xs font-bold text-emerald-700">✓ คำตอบของคุณ (ถูกต้อง)</span>`;
+          } else if (isRightAnswer) {
+            rowStyle = "border-emerald-500 bg-emerald-50/80 text-emerald-950 font-semibold";
+            letterStyle = "bg-emerald-600 text-white border-emerald-600";
+            tagHtml = `<span class="ml-auto text-xs font-bold text-emerald-700">✓ เฉลยที่ถูกต้อง</span>`;
+          } else if (isUserChoice) {
+            rowStyle = "border-rose-400 bg-rose-50 text-rose-950 font-medium";
+            letterStyle = "bg-rose-600 text-white border-rose-600";
+            tagHtml = `<span class="ml-auto text-xs font-bold text-rose-600">✗ คำตอบที่คุณเลือก</span>`;
+          }
+
+          return `
+            <div class="p-3.5 rounded-xl border flex flex-wrap items-center gap-3 text-sm sm:text-base ${rowStyle}">
+              <span class="w-7 h-7 rounded-lg border flex items-center justify-center font-bold text-xs shrink-0 en-text ${letterStyle}">
+                ${CHOICE_LETTERS[optIdx]}
+              </span>
+              <span class="en-text">${opt}</span>
+              ${tagHtml}
+            </div>
+          `;
+        }).join("");
+
+        // Collapsible passage reference if question belongs to a passage
+        const passageObj = q.passageId ? PASSAGES[q.passageId] : null;
+        const passageToggleHtml = passageObj ? `
+          <details class="mt-4 bg-slate-50 rounded-2xl border border-slate-200/80 overflow-hidden">
+            <summary class="px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-700 cursor-pointer hover:bg-slate-100 transition select-none">
+              📄 คลิกเพื่อเปิดดูบทความ/บทสนทนาอ้างอิง (${passageObj.title})
+            </summary>
+            <div class="p-4 text-sm text-slate-700 leading-relaxed border-t border-slate-200 en-text max-h-72 overflow-y-auto">
+              ${passageObj.content}
+            </div>
+          </details>
+        ` : "";
+
+        return `
+          <article class="bg-white rounded-3xl p-5 sm:p-7 border ${isCorrect ? "border-slate-200" : "border-rose-200/80"} shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-xl bg-slate-900 text-white font-bold text-xs sm:text-sm">ข้อที่ ${q.num}</span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">${q.part}</span>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed en-text">
+              ${q.question.replace(/\n/g, "<br/>")}
+            </div>
+
+            <div class="space-y-2.5">
+              ${optionsHtml}
+            </div>
+
+            <!-- Detailed Thai Explanation -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1.5">
+              <div class="flex items-center gap-2 text-indigo-900 font-bold text-sm sm:text-base">
+                <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>คำอธิบายอย่างละเอียด</span>
+              </div>
+              <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${q.explanation}</p>
+            </div>
+
+            ${passageToggleHtml}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function retakeCurrentExam() {
+      if (state.currentSet) {
+        startExam(state.currentSet.id);
+      }
+    }
+
+    // =========================================================================
+    // 7. VIEW SWITCHING & CUSTOM MODAL HELPERS
+    // =========================================================================
+    function switchView(viewName) {
+      state.view = viewName;
+      document.getElementById("homeView").classList.toggle("hidden", viewName !== "home");
+      document.getElementById("examView").classList.toggle("hidden", viewName !== "exam");
+      document.getElementById("resultView").classList.toggle("hidden", viewName !== "result");
+
+      document.getElementById("examHeaderControls").classList.toggle("hidden", viewName !== "exam");
+      document.getElementById("examProgressWrapper").classList.toggle("hidden", viewName !== "exam");
+      document.getElementById("resultHeaderControls").classList.toggle("hidden", viewName !== "result");
+    }
+
+    function confirmGoHome() {
+      if (state.view === "exam") {
+        showModal({
+          title: "ออกจากหน้าทำข้อสอบ?",
+          message: "หากกลับไปหน้าเลือกชุดข้อสอบตอนนี้ ประวัติการทำข้อสอบในรอบปัจจุบันจะไม่ถูกบันทึก",
+          confirmText: "กลับหน้าหลัก",
+          cancelText: "ทำข้อสอบต่อ",
+          onConfirm: () => goHome()
+        });
+      } else {
+        goHome();
+      }
+    }
+
+    function goHome() {
+      stopTimer();
+      state.currentSet = null;
+      switchView("home");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showModal({ title, message, confirmText = "ยืนยัน", cancelText = "ยกเลิก", hideCancel = false, onConfirm }) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalMessage").textContent = message;
+      const confirmBtn = document.getElementById("modalConfirmBtn");
+      const cancelBtn = document.getElementById("modalCancelBtn");
+
+      confirmBtn.textContent = confirmText;
+      cancelBtn.textContent = cancelText;
+      cancelBtn.classList.toggle("hidden", hideCancel);
+
+      confirmBtn.onclick = () => {
+        closeModal();
+        if (onConfirm) onConfirm();
+      };
+
+      document.getElementById("customModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("customModal").classList.add("hidden");
+    }
+
+    // Initialize app on load
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
